@@ -98,11 +98,15 @@ export async function syncCommunityBoardsFromOpenData(): Promise<{
   // Update DB
   const supabase = createServiceClient()
   let councilDistrictsMapped = 0
+  // Council members only: state/federal members (migration 028) reuse district numbers
+  const { data: council } = await supabase.from('legislatures').select('id').eq('slug', 'nyc-council').single()
+  if (!council) return { councilDistrictsMapped, communityBoardsMatched, errors: [...errors, 'nyc-council legislature not found'] }
 
   for (const [districtNum, boards] of boardsByCouncilDistrict) {
     const { error } = await supabase
       .from('legislators')
       .update({ community_boards: boards.sort() })
+      .eq('legislature_id', council.id)
       .eq('district', districtNum)
 
     if (error) {

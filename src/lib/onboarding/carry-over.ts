@@ -43,9 +43,11 @@ export async function carryOverGuestContext(service: SupabaseClient, userId: str
     // Keep the profile's "your council member" in step, unless the user already chose one
     const district = ctx.places.find((p) => p.type === 'council_district')?.id
     if (district) {
+      // Council only: state and federal members reuse district numbers (migration 028)
       const { data: member } = await service
         .from('legislators')
-        .select('id')
+        .select('id, legislatures!inner(slug)')
+        .eq('legislatures.slug', 'nyc-council')
         .eq('district', district)
         .eq('is_active', true)
         .limit(1)

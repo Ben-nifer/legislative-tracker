@@ -15,11 +15,17 @@ import { type ActivePolitician, interleaveBodies } from '@/lib/ranking/politicia
 const LIMIT = 8 // spec §S3: about 8, with "See more" asking for up to MAX_LIMIT
 const MAX_LIMIT = 24
 
-// Which body covers a selected place. NYC Council is the only one with data today;
-// NY State and Congress join here once their adapters exist.
+// Which body covers a selected place. With nothing selected, only the Council
+// ("Active in New York City"). State and federal members (migration 028) only
+// appear once they have activity, i.e. once their level has content.
 const NYC_PLACE_TYPES = new Set(['city', 'borough', 'council_district', 'neighborhood', 'area'])
+const COUNCIL = 'nyc-council'
 const BODY_FOR_PLACE: { matches: (type: string, id: string) => boolean; legislatureSlug: string }[] = [
-  { matches: (type, id) => NYC_PLACE_TYPES.has(type) && (type !== 'city' || id === 'nyc'), legislatureSlug: 'nyc-council' },
+  { matches: (type, id) => NYC_PLACE_TYPES.has(type) && (type !== 'city' || id === 'nyc'), legislatureSlug: COUNCIL },
+  { matches: (type, id) => type === 'state_senate' || (type === 'state' && id === 'NY'), legislatureSlug: 'ny-senate' },
+  { matches: (type, id) => type === 'assembly' || (type === 'state' && id === 'NY'), legislatureSlug: 'ny-assembly' },
+  { matches: (type) => type === 'congressional' || type === 'federal', legislatureSlug: 'us-house' },
+  { matches: (type) => type === 'federal', legislatureSlug: 'us-senate' },
 ]
 
 const listParam = (max: number, item: z.ZodType<string, string>) =>
@@ -54,7 +60,8 @@ export async function GET(request: Request) {
   }
 
   const idBySlug = new Map((legislatures ?? []).map((l) => [l.slug as string, l.id as string]))
-  let bodies: Set<string> | null = null // null = every covered body
+  const councilId = idBySlug.get(COUNCIL)
+  let bodies = new Set(councilId ? [councilId] : []) // nothing selected: the Council
   if (jurisdictions.length) {
     bodies = new Set()
     for (const key of jurisdictions) {
@@ -68,7 +75,7 @@ export async function GET(request: Request) {
 
   const excluded = new Set(exclude)
   const candidates = ((cached?.items ?? []) as ActivePolitician[]).filter(
-    (p) => !excluded.has(p.legislatorId) && (!bodies || bodies.has(p.legislatureId))
+    (p) => !excluded.has(p.legislatorId) && bodies.has(p.legislatureId) && (p.legislatureId === councilId || p.score > 0)
   )
   const politicians = interleaveBodies(candidates, limit ?? LIMIT)
 
