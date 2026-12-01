@@ -35,7 +35,8 @@ The harness uses the host `psql` when it can reach the port, else `docker exec` 
 
 Fresh stack from zero: `npm run db:reset && npm run db:seed && npm run rank:local`. `reset` applies every migration
 in `supabase/migrations/`, including 030 (retrieval v3, `ranking_config` v3 active) and 031 (final topic list); the seed
-holds the pre-031 topics, so `db:seed` re-applies the data migrations listed in `SEED_REAPPLY` (031) after loading.
+holds the pre-031 topics and no state/federal people (it deletes and reloads legislators and sources), so `db:seed` re-applies
+the data migrations listed in `SEED_REAPPLY` (028, 029, 031) after loading.
 
 **Shared stack etiquette:** when several agents/people use one stack, don't `reset` without telling them. Use `db:verify` for your own migrations; it rolls back.
 

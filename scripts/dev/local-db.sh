@@ -18,8 +18,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 MIGRATIONS_DIR="$ROOT/supabase/migrations"
 SEED_DIR="$ROOT/supabase/seed"
 DRIFT_SQL="$ROOT/scripts/dev/drift.sql"
-# Data migrations newer than the seed's live slice (2026-12-01): re-applied after every seed
-SEED_REAPPLY="031_topic_list_2026_12.sql"
+# Data migrations newer than the seed's live slice (2026-12-01): re-applied after every seed,
+# in order. The seed deletes and reloads legislatures/legislators/sources, which would
+# otherwise drop 028's state + federal representatives and 029's sources.
+SEED_REAPPLY="028_state_federal_representatives.sql 029_state_federal_sources.sql 031_topic_list_2026_12.sql"
 
 LOCAL_DB_URL="${LOCAL_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 LOCAL_DB_CONTAINER="${LOCAL_DB_CONTAINER:-supabase_db_sbstack}"
