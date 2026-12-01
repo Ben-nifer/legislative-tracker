@@ -35,45 +35,35 @@ export default function VoteButtons({
     }
   }
 
-  const scoreColor =
-    score > 0 ? 'text-nyc-orange' : score < 0 ? 'text-red-500' : 'text-nyc-muted'
+  const scoreColor = score > 0 ? 'text-accent' : score < 0 ? 'text-danger' : 'text-muted'
+  const base = 'inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors md:h-8 md:w-8'
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center" role="group" aria-label="Vote on this comment">
       <button
+        type="button"
         onClick={() => handleVote(1)}
         disabled={!isLoggedIn || pending}
+        aria-pressed={userVote === 1}
+        aria-label="Upvote"
         title={isLoggedIn ? 'Upvote' : 'Sign in to vote'}
-        className={[
-          'rounded p-0.5 transition-colors',
-          !isLoggedIn || pending
-            ? 'cursor-not-allowed text-nyc-muted/30'
-            : userVote === 1
-            ? 'text-nyc-orange'
-            : 'text-nyc-muted hover:text-nyc-orange',
-        ].join(' ')}
+        className={[base, !isLoggedIn ? 'cursor-not-allowed text-muted opacity-50' : userVote === 1 ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-sunken hover:text-accent'].join(' ')}
       >
-        <ArrowUp size={15} />
+        <ArrowUp size={16} aria-hidden="true" />
       </button>
-
-      <span className={`min-w-[1.5rem] text-center text-xs font-semibold tabular-nums ${scoreColor}`}>
+      <span className={`min-w-[1.5rem] text-center text-small font-semibold tabular-nums ${scoreColor}`} aria-label={`Score ${score}`}>
         {score}
       </span>
-
       <button
+        type="button"
         onClick={() => handleVote(-1)}
         disabled={!isLoggedIn || pending}
+        aria-pressed={userVote === -1}
+        aria-label="Downvote"
         title={isLoggedIn ? 'Downvote' : 'Sign in to vote'}
-        className={[
-          'rounded p-0.5 transition-colors',
-          !isLoggedIn || pending
-            ? 'cursor-not-allowed text-nyc-muted/30'
-            : userVote === -1
-            ? 'text-red-500'
-            : 'text-nyc-muted hover:text-red-500',
-        ].join(' ')}
+        className={[base, !isLoggedIn ? 'cursor-not-allowed text-muted opacity-50' : userVote === -1 ? 'bg-danger-soft text-danger' : 'text-muted hover:bg-sunken hover:text-danger'].join(' ')}
       >
-        <ArrowDown size={15} />
+        <ArrowDown size={16} aria-hidden="true" />
       </button>
     </div>
   )
