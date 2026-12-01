@@ -127,15 +127,15 @@ describe('readableTitle: real Legistar titles without an AI headline', () => {
   it.each([
     [
       'A Local Law to amend the New York city charter, in relation to a fair housing plan, and to repeal local law number 133 for the year 2018, relating to affordable housing plans',
-      'A fair housing plan',
+      'A fair housing plan, and repealing affordable housing plans',
     ],
     [
       'A Local Law to amend the administrative code of the city of New York, in relation to vendor display and storage of goods, and to repeal sections 17-313 and 20-463 of such code, relating to bookkeeping requirements for vendors',
-      'Vendor display and storage of goods',
+      'Vendor display and storage of goods, and repealing bookkeeping requirements for vendors',
     ],
     [
       'Resolution calling on the New York State Legislature to pass, and the Governor to sign, (S.3670/A.4617), also known as Daniel’s Law, to establish statewide emergency crisis response councils',
-      "Calls on the State Legislature and Governor to pass Daniel's Law (S.3670/A.4617)",
+      "Calls on the State Legislature and Governor to pass Daniel's Law (S.3670/A.4617), to establish statewide emergency crisis response councils",
     ],
     [
       'Resolution calling upon the New York State Legislature to pass, and the Governor to sign, S.6814, requiring teachers colleges to incorporate a course of instruction in mental health',
@@ -149,7 +149,7 @@ describe('readableTitle: real Legistar titles without an AI headline', () => {
     ['RESOLUTION APPROVING THE APPOINTMENT BY THE MAYOR OF JOHN MANGIN AS THE CHAIR OF THE NEW YORK CITY BOARD OF STANDARDS AND APPEALS.', 'Approves John Mangin as Chair of the New York City Board of Standards and Appeals'],
     [
       'Resolution approving an exemption from real property taxes for property located at Block 471, Lot 1, Brooklyn, pursuant to Section 577 of the Private Housing Finance Law (Preconsidered L.U. No. 147)',
-      'Property tax exemption: Block 471, Lot 1, Brooklyn',
+      'Property tax exemption: Block 471, Lot 1 (Brooklyn)',
     ],
     [
       'Application number D 2650082809 SWQ (Cozy Corner) pursuant to Section 19-160.2 of the Administrative Code of the City of New York, for a revocable consent to establish, maintain, and operate a sidewalk café located at 60-01 70th Avenue, Ridgewood, NY 11385, Borough of Queens',
@@ -189,7 +189,7 @@ describe('readableTitle: length (R13) and fallbacks (R14)', () => {
 
   it('falls back to the cleaned original title when no rule matches', () => {
     expect(readableTitle('  Mayor’s   Management Report, Fiscal 2026. ')).toBe("Mayor's Management Report, Fiscal 2026")
-    expect(readableTitle('Resolution honoring the life of a beloved teacher')).toBe('Resolution honoring the life of a beloved teacher')
+    expect(readableTitle('Resolution concerning a business improvement district')).toBe('Resolution concerning a business improvement district')
   })
 
   it('never returns an empty string', () => {
@@ -204,6 +204,54 @@ describe('readableTitle: length (R13) and fallbacks (R14)', () => {
       const after = readableTitle(before)
       if (banned.test(after)) expect(before).toMatch(banned) // only when the bill itself says it
     }
+  })
+})
+
+// Government Expert review (gov-expert-review.md B5, 1.2, 1.6, 1.9, 1.11)
+describe('readableTitle: Government Expert review changes', () => {
+  const DANIEL =
+    'Resolution calling on the New York State Legislature to pass, and the Governor to sign, (S.3670/A.4617), also known as Daniel’s Law, to establish statewide emergency crisis response councils'
+  const TOURISM =
+    'Resolution calling on the United States Congress to pass and the president to sign the Communities Before Tourism Act, which would require the Federal Aviation Administration and National Park Service to consult with communities'
+
+  it('B5: a bill nickname never replaces its purpose when space runs out', () => {
+    expect(readableTitle(DANIEL)).toBe('Calls on the State Legislature and Governor to pass a bill to establish statewide emergency crisis…')
+  })
+
+  it('B5: a named Act followed by "which would" keeps the purpose', () => {
+    const t = readableTitle(TOURISM)
+    expect(t.length).toBeLessThanOrEqual(100)
+    expect(t.startsWith('Calls on Congress and the President to pass a bill that would require the Federal Aviation')).toBe(true)
+  })
+
+  it('B5: a named Act with bill numbers and a purpose tries name+numbers, then name, then "a bill"', () => {
+    const title = 'Resolution calling on the United States Congress to pass, and the President to sign, H.R. 1234, the Fair Housing Improvement Act, which would expand'
+    expect(readableTitle(title, null, full)).toBe('Calls on Congress and the President to pass the Fair Housing Improvement Act (H.R. 1234), which would expand')
+    expect(readableTitle(title)).toBe('Calls on Congress and the President to pass the Fair Housing Improvement Act, which would expand')
+  })
+
+  it('1.2: repeals that are only section numbers still drop', () => {
+    expect(readableTitle('A Local Law to amend the administrative code of the city of New York, in relation to sidewalk sheds, and to repeal section 28-302.1 of such code')).toBe('Sidewalk sheds')
+  })
+
+  it('1.9: the borough goes in parentheses, like other Land Use headlines', () => {
+    expect(readableTitle('Resolution approving an exemption from real property taxes for property located at Block 2571, Lot 1, Borough of the Bronx, pursuant to Section 577 of the Private Housing Finance Law')).toBe(
+      'Property tax exemption: Block 2571, Lot 1 (Bronx)'
+    )
+  })
+
+  it.each([
+    ['Resolution honoring the life of a beloved teacher', 'Honors the life of a beloved teacher'],
+    ['Resolution commemorating the 100th anniversary of the Holland Tunnel', 'Commemorates the 100th anniversary of the Holland Tunnel'],
+    ['Resolution mourning the loss of former Council Member Jane Doe', 'Mourns the loss of former Council Member Jane Doe'],
+  ])('1.11: %s', (before, after) => {
+    expect(readableTitle(before)).toBe(after)
+  })
+
+  it('1.6: all-caps titles keep suffixes and agency initials, and "US" is a word', () => {
+    expect(readableTitle('RESOLUTION APPROVING THE APPOINTMENT BY THE MAYOR OF JOHN SMITH III AS A MEMBER OF THE BSA.')).toBe('Approves John Smith III for the BSA')
+    expect(readableTitle('RESOLUTION APPROVING A TAX EXEMPTION FOR MAIN STREET HDFC LLC')).toBe('Property tax exemption: Main Street HDFC LLC')
+    expect(readableTitle('OVERSIGHT - WHAT DCAS AND SBS TELL US ABOUT CITY CONTRACTS')).toBe('Hearing: What DCAS and SBS Tell Us About City Contracts')
   })
 })
 

@@ -67,8 +67,9 @@ function capFirst(s: string): string {
 
 // Acronyms that stay upper case when an all-caps title is sentence-cased
 const ACRONYMS = new Set([
+  'LLC', 'LP', 'INC', 'II', 'III', 'IV', 'BSA', 'CPC', 'LPC', 'DCAS', 'SBS', 'DYCD', 'NYPL', 'HDFC', 'EDC', 'OTB',
   'NYC', 'NYCHA', 'NYPD', 'FDNY', 'MTA', 'DOE', 'DOT', 'DSNY', 'HPD', 'CCRB', 'ULURP', 'DCP', 'DOB', 'DHS', 'HRA', 'ACS',
-  'TLC', 'CUNY', 'SUNY', 'US', 'USA', 'LGBTQ', 'LGBTQIA', 'LGBTQIA+', 'COVID', 'COVID-19', 'ADA', 'ICE', 'NY', 'NYS', 'AI',
+  'TLC', 'CUNY', 'SUNY', 'USA', 'LGBTQ', 'LGBTQIA', 'LGBTQIA+', 'COVID', 'COVID-19', 'ADA', 'ICE', 'NY', 'NYS', 'AI',
 ])
 
 function sentenceIfAllCaps(s: string): string {
@@ -116,8 +117,10 @@ function stripTrailingBoilerplate(s: string): string {
   let out = s
   out = out.replace(/,?\s*and providing for the repeal of such provisions upon the expiration thereof$/i, '')
   out = out.replace(/,?\s*and to amend the official map of the city of new york accordingly$/i, '')
-  const repeal = out.match(/^(.*?),?\s+and to repeal\s+(.+?)(?:,\s*relating to\s+.+)?$/i)
-  if (repeal && isOnlyNumbering(repeal[2])) out = repeal[1]
+  // "…, and to repeal sections 17-313 and 20-463 of such code" drops; a repeal that
+  // says what goes away ("…, relating to bookkeeping requirements") is kept (gov review 1.2)
+  const repeal = out.match(/^(.*?),?\s+and to repeal\s+(.+?)(?:,\s*relating to\s+(.+))?$/i)
+  if (repeal && isOnlyNumbering(repeal[2])) out = repeal[3] ? `${repeal[1]}, and repealing ${repeal[3]}` : repeal[1]
   return out.trim()
 }
 
@@ -145,6 +148,20 @@ function joinActors(a: string, b: string): string {
 interface Ask {
   full: string // with bill numbers
   short: string // R13 step 1: bill numbers dropped
+  last?: string // R13 step 2: a bill's name dropped too, keeping its purpose (gov review B5)
+}
+
+// "which would require X" reads as "a bill that would require X"
+function asBillPurpose(purpose: string): string {
+  return purpose.replace(/^(?:which|that) would\b/i, 'that would')
+}
+
+// A named bill ("Daniel's Law", "the X Act") followed by its purpose
+function namedWithPurpose(verb: string, name: string, nums: string | null, purpose: string): Ask {
+  const p = purpose.trim()
+  const withNums = nums ? `${verb} ${name} (${nums})` : `${verb} ${name}`
+  if (!p) return { full: withNums, short: `${verb} ${name}` }
+  return { full: `${withNums}, ${p}`, short: `${verb} ${name}, ${p}`, last: `${verb} a bill ${asBillPurpose(p)}` }
 }
 
 // What follows "to pass" / "to sign": "S.1234/A.5678, in relation to X",
@@ -165,20 +182,22 @@ function passObject(verb: string, rest: string): Ask {
   if (bills) {
     const nums = bills[1].trim()
     const tail = r.slice(bills[0].length).replace(/^\s*,?\s*/, '')
-    const named = tail.match(/^(the .+? Act(?: of \d{4})?)\b(.*)$/)
-    if (named && !named[2].trim()) return { full: `${verb} ${named[1]} (${nums})`, short: `${verb} ${named[1]}` }
+    const named = tail.match(/^(the .+? Act(?: of \d{4})?)\b,?\s*(.*)$/)
+    if (named) return namedWithPurpose(verb, named[1], nums, named[2])
     const rel = tail.match(/^(?:in relation to|relating to|regarding|concerning)\s+(.+)$/i)
     if (rel) return { full: `${verb} ${nums}: ${rel[1]}`, short: `${verb} a bill on ${rel[1]}` }
     const would = tail.match(/^(?:which|that) would\s+(.+)$/i)
     if (would) return { full: `${verb} ${nums}, which would ${would[1]}`, short: `${verb} a bill that would ${would[1]}` }
     const aka = tail.match(/^also known as (.+?)(?:,\s*(.*))?$/i)
-    if (aka) return { full: `${verb} ${aka[1]} (${nums})`, short: `${verb} ${aka[1]}` }
+    if (aka) return namedWithPurpose(verb, aka[1], nums, aka[2] ?? '')
     if (/^[a-z]+ing\b/i.test(tail)) return { full: `${verb} ${nums}: ${tail}`, short: `${verb} a bill ${tail}` }
     const toClause = tail.match(/,\s*(to [a-z]+\b.+)$/i)
     if (toClause) return { full: `${verb} ${nums} ${toClause[1]}`, short: `${verb} a bill ${toClause[1]}` }
     if (!tail) return { full: `${verb} ${nums}`, short: `${verb} ${nums}` }
     return { full: `${verb} ${nums}, ${tail}`, short: `${verb} a bill, ${tail}` }
   }
+  const namedNoNums = r.match(/^(the .+? Act(?: of \d{4})?),\s*(.+)$/)
+  if (namedNoNums) return namedWithPurpose(verb, namedNoNums[1], null, namedNoNums[2])
   return { full: `${verb} ${r}`, short: `${verb} ${r}` }
 }
 
@@ -188,7 +207,7 @@ function callingOn(rest: string): Ask | null {
   if (combined) {
     const actors = joinActors(normalizeActor(combined[1]), normalizeActor(combined[3]))
     const obj = passObject(combined[2].toLowerCase(), combined[4])
-    return { full: `Calls on ${actors} to ${obj.full}`, short: `Calls on ${actors} to ${obj.short}` }
+    return { full: `Calls on ${actors} to ${obj.full}`, short: `Calls on ${actors} to ${obj.short}`, last: obj.last && `Calls on ${actors} to ${obj.last}` }
   }
   const single = rest.match(/^(.+?)\s+to\s+(.+)$/i)
   if (!single) return null
@@ -197,7 +216,7 @@ function callingOn(rest: string): Ask | null {
   const verbAsk = ask.match(/^(pass|sign|enact|adopt|approve)\s+(.+)$/i)
   if (verbAsk) {
     const obj = passObject(verbAsk[1].toLowerCase(), verbAsk[2])
-    return { full: `Calls on ${actor} to ${obj.full}`, short: `Calls on ${actor} to ${obj.short}` }
+    return { full: `Calls on ${actor} to ${obj.full}`, short: `Calls on ${actor} to ${obj.short}`, last: obj.last && `Calls on ${actor} to ${obj.last}` }
   }
   const t = `Calls on ${actor} to ${ask}`
   return { full: t, short: t }
@@ -278,7 +297,10 @@ function otherResolution(t: string): string | null {
     return 'Changes to Council funding for community groups (Expense Budget)'
   }
   const exemption = t.match(/^resolution approving an exemption from real property taxes for (?:property located at )?(.+?)(?:,?\s+pursuant to\b.*)?$/i)
-  if (exemption) return `Property tax exemption: ${exemption[1]}`
+  if (exemption) {
+    const place = exemption[1].match(/^(.+?),\s*(?:Borough of\s+)?(Manhattan|(?:the )?Bronx|Brooklyn|Queens|Staten Island)$/i)
+    return place ? `Property tax exemption: ${place[1]} (${capFirst(place[2].replace(/^the /i, ''))})` : `Property tax exemption: ${exemption[1]}`
+  }
   const tax = t.match(/^resolution approving (?:a|an) (?:real property )?tax exemption for\s+(.+?)(?:\s+pursuant to\b.*)?$/i)
   if (tax) return `Property tax exemption: ${tax[1]}`
   const appt = t.match(/^resolution approving the (?:re-?)?(?:appointment|nomination)(?: by [^,]+?)? of (.+?) as (?:a )?member of (?:the )?(.+?)(?:,.*|\s+pursuant to\b.*)?$/i)
@@ -287,9 +309,17 @@ function otherResolution(t: string): string | null {
   if (role) return `Approves ${role[1]} as ${role[2]}`
   const annual = t.match(/^resolution designating (.+?) annually as (.+?)(?: in the City of New York| in New York City)?$/i)
   if (annual) return `Names ${annual[1]} each year ${annual[2]} in NYC`
-  const verb = t.match(/^resolution (in support of|condemning|recognizing|declaring)\s+(.+)$/i)
+  const verb = t.match(/^resolution (in support of|condemning|recognizing|declaring|honoring|commemorating|mourning)\s+(.+)$/i)
   if (verb) {
-    const v = { 'in support of': 'Supports', condemning: 'Condemns', recognizing: 'Recognizes', declaring: 'Declares' }[verb[1].toLowerCase()]!
+    const v = {
+      'in support of': 'Supports',
+      condemning: 'Condemns',
+      recognizing: 'Recognizes',
+      declaring: 'Declares',
+      honoring: 'Honors',
+      commemorating: 'Commemorates',
+      mourning: 'Mourns',
+    }[verb[1].toLowerCase()]!
     return `${v} ${verb[2]}`
   }
   return null
@@ -306,11 +336,11 @@ function cutAtWord(s: string, max: number): string {
 // Words that carry meaning a headline must keep (brief §3 "never drop" 3)
 const LIMITS = /\b(not|except|prohibit\w*|limit\w*|temporar\w*|pilot)\b/i
 
-function fitLength(candidates: string[], max: number): string {
+function fitLength(candidates: string[], max: number, dropClauses = true): string {
   for (const c of candidates) if (c.length <= max) return c
   let s = candidates[candidates.length - 1]
   // Drop trailing qualifiers after the last comma, unless they carry a limit
-  while (s.length > max) {
+  while (dropClauses && s.length > max) {
     const i = s.lastIndexOf(', ')
     if (i < 40) break
     const tail = s.slice(i + 2)
@@ -358,7 +388,9 @@ function transform(t: string, max: number): string | null {
   if (calling) {
     const ask = callingOn(stripTrailingBoilerplate(calling[1]))
     if (!ask) return null
-    return fitLength([ask.full, ask.short].map((s) => properNames(s)), max)
+    // With a `last` candidate, cut it rather than drop its purpose clause (gov review B5)
+    const candidates = [ask.full, ask.short, ask.last].filter((c): c is string => !!c).map((c) => properNames(c))
+    return fitLength(candidates, max, !ask.last)
   }
 
   // R7 / R12
