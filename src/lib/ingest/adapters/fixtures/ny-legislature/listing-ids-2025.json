@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "message": "",
+  "responseType": "bill-id list",
+  "total": 4,
+  "offsetStart": 1,
+  "offsetEnd": 4,
+  "limit": 1000,
+  "result": {
+    "items": [
+      { "basePrintNo": "S1234", "session": 2025, "basePrintNoStr": "S1234-2025" },
+      { "basePrintNo": "J500", "session": 2025, "basePrintNoStr": "J500-2025" },
+      { "basePrintNo": "A5678", "session": 2025, "basePrintNoStr": "A5678-2025" },
+      { "basePrintNo": "K77", "session": 2025, "basePrintNoStr": "K77-2025" }
+    ],
+    "size": 4
+  }
+}

@@ -175,9 +175,11 @@ export async function lookupAddressDistrict(address: string): Promise<{
   const { councilDistrict, communityDistrict } = result.districts
   const { data: legislator } = await supabase
     .from('legislators')
-    .select('id, full_name, slug, district, borough, photo_url')
+    .select('id, full_name, slug, district, borough, photo_url, legislatures!inner(slug)')
+    .eq('legislatures.slug', 'nyc-council') // state/federal members reuse district numbers
     .eq('district', councilDistrict)
     .eq('is_active', true)
+    .limit(1)
     .maybeSingle()
 
   if (!legislator) return { error: `No active council member found for District ${councilDistrict}.` }

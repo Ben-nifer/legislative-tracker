@@ -1,0 +1,38 @@
+{
+  "bill": {
+    "actions": { "count": 6, "url": "https://api.congress.gov/v3/bill/119/hr/1234/actions?format=json" },
+    "committees": { "count": 1, "url": "https://api.congress.gov/v3/bill/119/hr/1234/committees?format=json" },
+    "congress": 119,
+    "constitutionalAuthorityStatementText": "<pre>Congress has the power to enact this legislation pursuant to Article I, Section 8.</pre>",
+    "cosponsors": { "count": 2, "countIncludingWithdrawnCosponsors": 2, "url": "https://api.congress.gov/v3/bill/119/hr/1234/cosponsors?format=json" },
+    "introducedDate": "2025-02-11",
+    "latestAction": { "actionDate": "2025-09-18", "text": "Received in the Senate and Read twice and referred to the Committee on Commerce, Science, and Transportation." },
+    "legislationUrl": "https://www.congress.gov/bill/119th-congress/house-bill/1234",
+    "number": "1234",
+    "originChamber": "House",
+    "originChamberCode": "H",
+    "policyArea": { "name": "Transportation and Public Works" },
+    "relatedBills": { "count": 1, "url": "https://api.congress.gov/v3/bill/119/hr/1234/relatedbills?format=json" },
+    "sponsors": [
+      {
+        "bioguideId": "G000599",
+        "district": 10,
+        "firstName": "Daniel",
+        "fullName": "Rep. Goldman, Daniel S. [D-NY-10]",
+        "isByRequest": "N",
+        "lastName": "Goldman",
+        "middleName": "S.",
+        "party": "D",
+        "state": "NY",
+        "url": "https://api.congress.gov/v3/member/G000599?format=json"
+      }
+    ],
+    "summaries": { "count": 1, "url": "https://api.congress.gov/v3/bill/119/hr/1234/summaries?format=json" },
+    "title": "Transit Station Accessibility Act",
+    "titles": { "count": 3, "url": "https://api.congress.gov/v3/bill/119/hr/1234/titles?format=json" },
+    "type": "HR",
+    "updateDate": "2025-11-30T08:05:22Z",
+    "updateDateIncludingText": "2025-11-30T08:05:22Z"
+  },
+  "request": { "billNumber": "1234", "billType": "hr", "congress": "119", "contentType": "application/json", "format": "json" }
+}

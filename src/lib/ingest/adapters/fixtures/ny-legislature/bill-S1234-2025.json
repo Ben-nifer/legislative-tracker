@@ -1,0 +1,80 @@
+{
+  "success": true,
+  "message": "Data for bill S1234-2025",
+  "responseType": "bill",
+  "result": {
+    "basePrintNo": "S1234",
+    "session": 2025,
+    "printNo": "S1234A",
+    "billType": { "chamber": "SENATE", "desc": "Senate", "resolution": false },
+    "title": "Relates to the maximum rent increase for rent stabilized units in a city having a population of one million or more",
+    "activeVersion": "A",
+    "year": 2025,
+    "publishedDateTime": "2025-01-10T11:02:41",
+    "substitutedBy": null,
+    "sponsor": {
+      "member": { "memberId": 1101, "shortName": "GOUNARDES", "sessionYear": 2025, "fullName": "Andrew Gounardes", "districtCode": 26 },
+      "budget": false,
+      "rules": false
+    },
+    "summary": "Limits rent increases for rent stabilized housing accommodations in cities of one million or more.",
+    "signed": false,
+    "status": {
+      "statusType": "DELIVERED_TO_GOV",
+      "statusDesc": "Delivered to Governor",
+      "actionDate": "2026-11-20",
+      "committeeName": null,
+      "billCalNo": 812
+    },
+    "milestones": {
+      "items": [
+        { "statusType": "IN_SENATE_COMM", "statusDesc": "In Senate Committee", "actionDate": "2026-01-07", "committeeName": "HOUSING, CONSTRUCTION AND COMMUNITY DEVELOPMENT", "billCalNo": null },
+        { "statusType": "SENATE_FLOOR", "statusDesc": "Senate Floor Calendar", "actionDate": "2026-03-03", "committeeName": null, "billCalNo": 812 },
+        { "statusType": "PASSED_SENATE", "statusDesc": "Passed Senate", "actionDate": "2026-05-12", "committeeName": null, "billCalNo": 812 },
+        { "statusType": "IN_ASSEMBLY_COMM", "statusDesc": "In Assembly Committee", "actionDate": "2026-05-12", "committeeName": "HOUSING", "billCalNo": null },
+        { "statusType": "PASSED_ASSEMBLY", "statusDesc": "Passed Assembly", "actionDate": "2026-06-05", "committeeName": null, "billCalNo": null },
+        { "statusType": "DELIVERED_TO_GOV", "statusDesc": "Delivered to Governor", "actionDate": "2026-11-20", "committeeName": null, "billCalNo": null }
+      ],
+      "size": 6
+    },
+    "programInfo": null,
+    "amendments": {
+      "items": {
+        "": {
+          "basePrintNo": "S1234", "session": 2025, "basePrintNoStr": "S1234-2025", "printNo": "S1234", "version": "",
+          "publishDate": "2025-01-10",
+          "sameAs": { "items": [{ "basePrintNo": "A5678", "session": 2025, "printNo": "A5678", "version": "" }], "size": 1 },
+          "lawSection": "Rent Stabilization Law of 1969", "lawCode": "Amd §26-510, NYC Ad Cd", "actClause": "AN ACT to amend the administrative code of the city of New York, in relation to the maximum rent increase",
+          "coSponsors": { "items": [], "size": 0 }, "multiSponsors": { "items": [], "size": 0 }, "uniBill": false, "stricken": false
+        },
+        "A": {
+          "basePrintNo": "S1234", "session": 2025, "basePrintNoStr": "S1234-2025", "printNo": "S1234A", "version": "A",
+          "publishDate": "2026-02-14",
+          "sameAs": { "items": [{ "basePrintNo": "A5678", "session": 2025, "printNo": "A5678A", "version": "A" }], "size": 1 },
+          "lawSection": "Rent Stabilization Law of 1969", "lawCode": "Amd §26-510, NYC Ad Cd", "actClause": "AN ACT to amend the administrative code of the city of New York, in relation to the maximum rent increase",
+          "coSponsors": {
+            "items": [
+              { "memberId": 1102, "shortName": "KRUEGER", "sessionYear": 2025, "fullName": "Liz Krueger", "districtCode": 28 },
+              { "memberId": 1103, "shortName": "MYRIE", "sessionYear": 2025, "fullName": "Zellnor Myrie", "districtCode": 20 }
+            ],
+            "size": 2
+          },
+          "multiSponsors": { "items": [], "size": 0 }, "uniBill": false, "stricken": false
+        }
+      },
+      "size": 2
+    },
+    "approvalMessage": null,
+    "actions": {
+      "items": [
+        { "billId": { "basePrintNo": "S1234", "session": 2025, "printNo": "S1234", "version": "" }, "date": "2025-01-10", "chamber": "SENATE", "sequenceNo": 1, "text": "REFERRED TO HOUSING, CONSTRUCTION AND COMMUNITY DEVELOPMENT" },
+        { "billId": { "basePrintNo": "S1234", "session": 2025, "printNo": "S1234A", "version": "A" }, "date": "2026-05-12", "chamber": "SENATE", "sequenceNo": 9, "text": "PASSED SENATE" },
+        { "billId": { "basePrintNo": "S1234", "session": 2025, "printNo": "S1234A", "version": "A" }, "date": "2026-06-05", "chamber": "ASSEMBLY", "sequenceNo": 12, "text": "SUBSTITUTED FOR A5678A" },
+        { "billId": { "basePrintNo": "S1234", "session": 2025, "printNo": "S1234A", "version": "A" }, "date": "2026-06-05", "chamber": "ASSEMBLY", "sequenceNo": 13, "text": "PASSED ASSEMBLY" },
+        { "billId": { "basePrintNo": "S1234", "session": 2025, "printNo": "S1234A", "version": "A" }, "date": "2026-11-20", "chamber": "SENATE", "sequenceNo": 15, "text": "DELIVERED TO GOVERNOR" }
+      ],
+      "size": 5
+    },
+    "previousVersions": { "items": [{ "basePrintNo": "S7001", "session": 2023, "printNo": "S7001", "version": "" }], "size": 1 }
+  }
+}

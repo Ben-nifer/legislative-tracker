@@ -11,7 +11,7 @@ import { parsePendingAction, readSessionId, safeRedirectPath, serializePendingAc
 import { pickUsername, usernameBase, displayNameFor } from './username'
 import { addressLabel, districtsToPlaces } from './data/address'
 import { coverageFromRows } from './data/coverage'
-import { buildRepresentatives, type RepLegislator } from './data/representatives'
+import { BILLS_COMING_SOON, VACANT_SEAT_TEXT, buildRepresentatives, type RepLegislator } from './data/representatives'
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
@@ -165,38 +165,89 @@ describe('coverage registry', () => {
 })
 
 describe('representatives', () => {
-  const rep = (name: string): RepLegislator => ({
-    id: uuid(9),
+  let n = 0
+  const rep = (name: string, district: string | null = null): RepLegislator => ({
+    id: uuid(++n),
     fullName: name,
     slug: name.toLowerCase().replace(/ /g, '-'),
     title: null,
-    district: null,
+    district,
     photoUrl: null,
-    party: null,
+    party: 'Democrat',
   })
+  const places = [
+    { type: 'council_district' as const, id: '39' },
+    { type: 'state_senate' as const, id: '26' },
+    { type: 'assembly' as const, id: '52' },
+    { type: 'congressional' as const, id: '10' },
+  ]
+  const city = { councilMember: rep('Shahana Hanif', '39'), mayor: rep('Zohran Mamdani') }
+  const noState = {
+    senators: [],
+    representative: null,
+    stateSenator: null,
+    assemblyMember: null,
+    seededBodies: new Set<string>(),
+    coverage: { federal: false, state: false },
+  }
+  const seeded = {
+    senators: [rep('Charles E. Schumer'), rep('Kirsten E. Gillibrand')],
+    representative: rep('Daniel S. Goldman', '10'),
+    stateSenator: rep('Andrew Gounardes', '26'),
+    assemblyMember: rep('Jo Anne Simon', '52'),
+    seededBodies: new Set(['us-senate', 'us-house', 'ny-senate', 'ny-assembly', 'nyc-council']),
+  }
 
-  it('orders federal → local with state and federal coming soon', () => {
-    const cards = buildRepresentatives(
-      [
-        { type: 'council_district', id: '39' },
-        { type: 'state_senate', id: '26' },
-        { type: 'assembly', id: '52' },
-        { type: 'congressional', id: '10' },
-      ],
-      { councilMember: rep('Shahana Hanif'), mayor: rep('Zohran Mamdani') }
-    )
+  it('before the roster is seeded: state and federal offices are "Coming soon"', () => {
+    const cards = buildRepresentatives(places, { ...noState, ...city })
     expect(cards.map((c) => [c.office, c.districtLabel, c.comingSoon])).toEqual([
-      ['U.S. Senators', 'New York', true],
-      ['U.S. Representative', 'NY-10', true],
-      ['State Senator', 'District 26', true],
-      ['Assembly Member', 'District 52', true],
-      ['Council Member', 'District 39', false],
+      ['U.S. Senator', 'New York', true],
+      ['U.S. Senator', 'New York', true],
+      ['U.S. Representative', 'Congressional District 10', true],
+      ['State Senator', 'State Senate District 26', true],
+      ['Assembly Member', 'Assembly District 52', true],
+      ['Council Member', 'Council District 39', false],
       ['Mayor', 'New York City', false],
     ])
-    expect(cards[4].legislator?.fullName).toBe('Shahana Hanif')
+    expect(cards[5].legislator?.fullName).toBe('Shahana Hanif')
+  })
+
+  it('A1 bar: 7 real representatives, federal to local, Senators by last name, followable before content (M2)', () => {
+    const cards = buildRepresentatives(places, { ...seeded, ...city, coverage: { federal: false, state: false } })
+    expect(cards.map((c) => [c.office, c.legislator?.fullName, c.note])).toEqual([
+      ['U.S. Senator', 'Kirsten E. Gillibrand', BILLS_COMING_SOON],
+      ['U.S. Senator', 'Charles E. Schumer', BILLS_COMING_SOON],
+      ['U.S. Representative', 'Daniel S. Goldman', BILLS_COMING_SOON],
+      ['State Senator', 'Andrew Gounardes', BILLS_COMING_SOON],
+      ['Assembly Member', 'Jo Anne Simon', BILLS_COMING_SOON],
+      ['Council Member', 'Shahana Hanif', null],
+      ['Mayor', 'Zohran Mamdani', null],
+    ])
+    expect(cards.every((c) => !c.comingSoon && !c.vacant && c.legislator)).toBe(true)
+    expect(cards.map((c) => c.legislator?.party)).toEqual(Array(7).fill('Democrat'))
+  })
+
+  it('drops "Bills coming soon" once a level is live', () => {
+    const cards = buildRepresentatives(places, { ...seeded, ...city, coverage: { federal: true, state: false } })
+    expect(cards.map((c) => c.note)).toEqual([null, null, null, BILLS_COMING_SOON, BILLS_COMING_SOON, null, null])
+  })
+
+  it('shows a vacant seat (SD 12) with the vacancy text, never "Coming soon"', () => {
+    const cards = buildRepresentatives(
+      places.map((p) => (p.type === 'state_senate' ? { ...p, id: '12' } : p)),
+      { ...seeded, ...city, stateSenator: null, coverage: { federal: false, state: false } }
+    )
+    expect(cards[3]).toMatchObject({
+      office: 'State Senator',
+      districtLabel: 'State Senate District 12',
+      legislator: null,
+      vacant: true,
+      comingSoon: false,
+      note: VACANT_SEAT_TEXT,
+    })
   })
 
   it('is empty without a resolved NYC address', () => {
-    expect(buildRepresentatives([], { councilMember: null, mayor: null })).toEqual([])
+    expect(buildRepresentatives([], { ...noState, councilMember: null, mayor: null })).toEqual([])
   })
 })

@@ -1,0 +1,21 @@
+{
+  "bill": {
+    "actions": { "count": 1, "url": "https://api.congress.gov/v3/bill/119/s/2000/actions?format=json" },
+    "congress": 119,
+    "cosponsors": { "count": 0, "countIncludingWithdrawnCosponsors": 0, "url": "https://api.congress.gov/v3/bill/119/s/2000/cosponsors?format=json" },
+    "introducedDate": "2025-10-01",
+    "latestAction": { "actionDate": "2025-10-01", "text": "Read twice and referred to the Committee on Health, Education, Labor, and Pensions." },
+    "number": "2000",
+    "originChamber": "Senate",
+    "originChamberCode": "S",
+    "policyArea": { "name": "Health" },
+    "sponsors": [
+      { "bioguideId": "Y000002", "firstName": "Sam", "fullName": "Sen. Sample, Sam [D-NJ]", "isByRequest": "N", "lastName": "Sample", "party": "D", "state": "NJ", "url": "https://api.congress.gov/v3/member/Y000002?format=json" }
+    ],
+    "summaries": { "count": 0 },
+    "title": "World Trade Center Health Program Funding Act",
+    "type": "S",
+    "updateDate": "2025-11-30T09:10:00Z",
+    "updateDateIncludingText": "2025-11-30T09:10:00Z"
+  }
+}
