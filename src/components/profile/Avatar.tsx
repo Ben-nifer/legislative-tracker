@@ -39,7 +39,8 @@ export default function Avatar({
 
   return (
     <div
-      className={`${cls} flex items-center justify-center bg-indigo-500/20 font-bold text-indigo-300`}
+      aria-hidden="true"
+      className={`${cls} flex items-center justify-center bg-pill font-display font-bold text-ink`}
     >
       {initials}
     </div>

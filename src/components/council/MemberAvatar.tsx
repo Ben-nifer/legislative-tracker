@@ -30,12 +30,13 @@ export default function MemberAvatar({
 
   return (
     <div
-      className={`${sizeClasses[size]} shrink-0 overflow-hidden rounded-full bg-indigo-500/20 font-semibold text-indigo-300 flex items-center justify-center`}
+      aria-hidden="true"
+      className={`${sizeClasses[size]} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-pill font-display font-bold text-ink`}
     >
       {showPhoto ? (
         <img
           src={photoUrl}
-          alt={name}
+          alt=""
           className="h-full w-full object-cover"
           onError={() => setImgError(true)}
         />
