@@ -27,36 +27,53 @@ export function itemEmbeddingText(item: Pick<PendingItem, 'item_type' | 'title' 
   return item.summary ? `${item.item_type}: ${item.title}\n\n${item.summary}` : `${item.item_type}: ${item.title}`
 }
 
-// One-line descriptions give the ~30 short topic names enough context to
-// match typed phrases (§3.2). Topics missing here embed from their name alone.
+// One-line descriptions give the short topic names enough context to match typed
+// phrases (§3.2). Text from the Government Expert brief (2026-12 §4.2): concrete subjects,
+// residents' words, no stance. Keyed by the slugs that survive migration 031; editing a
+// name or description changes the hash, so the next embed run re-embeds that topic.
+// Topics missing here embed from their name alone.
 const TOPIC_DESCRIPTIONS: Record<string, string> = {
-  housing: 'Affordable housing, tenants, landlords, homelessness and building conditions',
-  'housing-rent': 'Rent regulation, rent stabilization, tenant protections and evictions',
-  transportation: 'Subways, buses, streets, bike lanes, traffic safety, parking and for-hire vehicles',
-  'public-safety': 'Police, fire, emergency services, criminal justice and jails',
-  education: 'Public schools, CUNY, libraries and student services',
-  environment: 'Climate, air quality, energy, flooding, resiliency and green buildings',
-  health: 'Public health, hospitals, mental health and healthcare access',
-  'economic-development': 'Jobs, business growth, waterfront and neighborhood investment',
-  'finance-budget': 'City budget, taxes, spending and financial oversight',
-  'budget-finance': 'City budget, taxes, spending and financial oversight',
-  'land-use': 'Zoning changes, development applications (ULURP) and land use review',
-  'land-use-zoning': 'Zoning changes, development applications (ULURP) and land use review',
-  immigration: 'Immigrant services, language access and immigrant protections',
-  'civil-rights': 'Discrimination, human rights, equity and civil liberties',
-  'civil-rights-equity': 'Discrimination, human rights, equity and civil liberties',
-  'parks-recreation': 'Parks, playgrounds, open space, trees and recreation centers',
-  sanitation: 'Trash, recycling, composting, street cleaning and waste',
-  'small-business': 'Small businesses, street vendors, licensing and commercial rent',
-  technology: 'Technology, data privacy, broadband, digital services and AI',
-  'senior-services': 'Older adults, senior centers, aging and elder care',
-  seniors: 'Older adults, senior centers, aging and elder care',
-  'youth-services': 'Youth programs, after-school, child care and families',
-  'youth-families': 'Youth programs, after-school, child care and families',
-  'social-services': 'Public assistance, food security, shelters and social safety net',
-  'cultural-affairs': 'Arts, culture, museums, nightlife and community events',
-  'government-operations': 'City agencies, elections, ethics, procurement and how government runs',
-  'labor-workers-rights': 'Workers, wages, labor standards, unions and workplace protections',
+  housing:
+    'Rent, rent stabilization, tenants and landlords, evictions, housing court, affordable housing lotteries, NYCHA public housing, repairs, heat and hot water, lead paint, basement apartments, co-ops and condos, homelessness and housing vouchers',
+  'land-use-zoning':
+    'Rezonings, zoning changes, ULURP land use reviews, new developments, special permits, landmarks and historic districts, city-owned land, community board reviews',
+  transportation:
+    'Subways, buses, bus lanes, the MTA, bike lanes, e-bikes and scooters, street safety, traffic, parking, ferries, taxis and for-hire vehicles, congestion pricing, sidewalks and accessibility of stations',
+  'public-safety':
+    'Police (NYPD), fire department (FDNY), EMS and 911, emergency management, gun violence, traffic enforcement, building and fire safety, battery fires',
+  'criminal-justice':
+    'Jails and Rikers Island, courts, bail, prosecutors, probation and parole, reentry after incarceration, police oversight and misconduct complaints (CCRB)',
+  education: 'Public schools, class size, school buses, special education, school safety, school food, CUNY colleges, libraries, adult education',
+  health:
+    'Hospitals, public health, mental health, substance use and overdose, health insurance and Medicaid, asthma and air-related illness, reproductive health, disability health services',
+  environment:
+    'Climate change, building emissions (Local Law 97), clean energy, air quality, flooding and stormwater, heat waves, noise, water quality, toxic sites, waterfront resiliency',
+  sanitation: 'Trash pickup, recycling, composting, street cleaning, litter, rats and pest control, illegal dumping, snow removal',
+  'parks-recreation': 'Parks, playgrounds, pools, beaches, dog runs, street trees, recreation centers, community gardens, park maintenance',
+  immigration:
+    'Immigrant services, asylum seekers and migrant shelters, city cooperation with federal immigration enforcement, legal help for immigrants, language access, IDNYC',
+  'small-business':
+    'Small businesses, storefronts, commercial rent, street vendors, sidewalk cafés, licenses and permits, fines on businesses, smoke shops and cannabis stores',
+  'labor-workers-rights':
+    'Wages, minimum pay, paid sick leave, delivery and gig workers, unions, city workers, workplace safety, job training',
+  'budget-finance':
+    "The city budget, property taxes, fees and fines, city spending and contracts, budget cuts and funding for programs, tax breaks, the comptroller's audits",
+  'economic-development': 'Jobs, business growth, tourism, the waterfront and industrial areas, large development projects, nightlife economy',
+  'civil-rights-equity':
+    'Discrimination, equal treatment, human rights law, disability access, LGBTQ rights, religious freedom, height and weight discrimination, fair hiring',
+  technology:
+    'Data privacy, surveillance technology, facial recognition, artificial intelligence and automated decisions, broadband internet access, city websites and apps, 311',
+  seniors: 'Older adults, senior centers, home care, retirement, Social Security and Medicare, aging in place, elder abuse',
+  'youth-families': "Child care, after-school programs, summer youth jobs, foster care, children's services, parents and families",
+  'social-services':
+    "Cash assistance, SNAP and food pantries, benefits access, veterans' services, domestic violence services, shelters and social safety net programs",
+  'cultural-affairs': 'Museums, the arts, libraries as cultural spaces, cultural institutions, festivals, music and nightlife culture, public art',
+  'government-operations':
+    'Elections and voting, ranked choice voting, campaign finance, ethics, city agencies and how they run, Council rules, appointments, transparency',
+  'consumer-protection':
+    'Consumer fees, junk fees, price gouging, delivery apps, tenant screening and credit, scams, debt collection, product safety',
+  animals: 'Pets, animal shelters, animal welfare, carriage horses, wildlife, dog licensing, animal cruelty',
+  'street-names-honors': 'Street co-namings, honorary days, recognition and commemorative resolutions',
 }
 
 export function topicEmbeddingText(topic: { name: string; slug: string }): string {
