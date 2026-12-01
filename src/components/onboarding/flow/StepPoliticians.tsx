@@ -135,8 +135,10 @@ export default function StepPoliticians({
   // Follows that aren't in either list (picked via search, or saved earlier)
   const otherFollows = followedIds.filter((id) => !shown.has(id) && known[id]).map((id) => known[id])
 
-  const liveReps = reps.filter((r) => !r.comingSoon && r.legislator)
-  const soonReps = reps.filter((r) => r.comingSoon)
+  // Real people are followable even before their level has bills (M2); vacant
+  // seats and offices whose roster isn't loaded yet are disabled cards
+  const liveReps = reps.filter((r) => r.legislator)
+  const soonReps = reps.filter((r) => !r.legislator && (r.comingSoon || r.vacant))
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -155,17 +157,19 @@ export default function StepPoliticians({
               office: `${r.office} · ${r.districtLabel ?? ''}`.replace(/ · $/, ''),
               party: r.legislator!.party,
               photoUrl: r.legislator!.photoUrl,
+              reason: r.note, // "Bills coming soon" until the level is live
             }
             return <PersonCard key={info.id} info={info} followed={isFollowed(info.id)} onToggle={() => toggle(info, 'suggested')} />
           })}
           {soonReps.map((r, i) => (
-            <div key={`${r.office}-${i}`} className="flex items-center gap-3 rounded-[14px] border border-dashed border-civic-dash bg-civic-sunken p-3">
+            <div key={`${r.office}-${r.districtLabel}-${i}`} className="flex items-center gap-3 rounded-[14px] border border-dashed border-civic-dash bg-civic-sunken p-3">
               <span aria-hidden="true" className="h-11 w-11 flex-none rounded-full bg-[#E7E5DF]" />
               <div className="flex flex-1 flex-col gap-0.5">
                 <span className="text-[15px] font-semibold text-civic-muted">{r.office}</span>
                 {r.districtLabel && <span className="text-[13px] text-civic-muted">{r.districtLabel}</span>}
+                {r.vacant && r.note && <span className="text-[13px] text-civic-muted">{r.note}</span>}
               </div>
-              <span className="flex-none"><ComingSoonPill /></span>
+              {r.comingSoon && <span className="flex-none"><ComingSoonPill /></span>}
             </div>
           ))}
         </>

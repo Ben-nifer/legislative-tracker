@@ -3,6 +3,7 @@ import type { WidgetItem } from '../ranking/score'
 import { resolveInterest, type ScheduleTask } from '../embeddings/interests'
 import { contextLabel, itemHref, statusLabel, typeLabel } from './display'
 import { impressionRows, insertImpressions, type ImpressionLog } from './impressions'
+import { getCoverage, type Coverage } from '../onboarding/data/coverage'
 import type { FeedContext, FeedItem, FeedResponse, FeedWidget, WidgetKind } from './types'
 
 // getFeed (recommendations-planv1.2.md §7.1): the user's widgets in layout order
@@ -81,6 +82,16 @@ const fromWidgetItem = (i: WidgetItem): RawItem => ({
   signals: i.signals,
 })
 
+// A followed state/federal politician whose level has no content yet gets a
+// "Coming soon" section, never an empty box (sprint 2026-12 M2/A4; strings from
+// gov-expert-brief §6: "We don't cover {place} yet. This section fills in…").
+const UNCOVERED_BODY: Record<string, string> = { state: 'the State Legislature', federal: 'Congress' }
+
+export function politicianComingSoon(level: string | null | undefined, coverage: Pick<Coverage, 'state' | 'federal'>): { place: string } | null {
+  if (level !== 'state' && level !== 'federal') return null
+  return coverage[level] ? null : { place: UNCOVERED_BODY[level] }
+}
+
 export function isPopular(ctx: FeedContext): boolean {
   return !ctx.jurisdictions.length && !ctx.topics.length && !ctx.legislatorIds.length
 }
@@ -101,14 +112,20 @@ async function planWidgets(service: SupabaseClient, ctx: FeedContext): Promise<P
       ? service.from('interest_phrases').select('normalized_phrase, topic_text, place_type, place_id').in('normalized_phrase', phrases)
       : Promise.resolve({ data: [] as { normalized_phrase: string; topic_text: string | null; place_type: string | null; place_id: string | null }[] }),
     ctx.legislatorIds.length
-      ? service.from('legislators').select('id, full_name, title').in('id', ctx.legislatorIds)
-      : Promise.resolve({ data: [] as { id: string; full_name: string; title: string | null }[] }),
+      ? service.from('legislators').select('id, full_name, title, legislatures(level)').in('id', ctx.legislatorIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string; title: string | null; legislatures: unknown }[] }),
   ])
 
   const ntaNames = new Map((ntaRes.data ?? []).map((r) => [r.place_id, r.name]))
   const topics = new Map((topicRes.data ?? []).map((r) => [r.id, r]))
   const parses = new Map((phraseRes.data ?? []).map((r) => [r.normalized_phrase, r]))
   const legislators = new Map((legRes.data ?? []).map((r) => [r.id, r]))
+  const levelOf = (r: { legislatures: unknown }) => {
+    const l = Array.isArray(r.legislatures) ? r.legislatures[0] : r.legislatures
+    return (l as { level?: string } | null)?.level ?? null
+  }
+  const needsCoverage = [...legislators.values()].some((r) => levelOf(r) === 'state' || levelOf(r) === 'federal')
+  const coverage = needsCoverage ? await getCoverage(service) : null
 
   // Place names (and coverage) for typed interests that name a place
   const placeKeys = [...parses.values()].filter((p) => p.place_type && p.place_id)
@@ -147,7 +164,10 @@ async function planWidgets(service: SupabaseClient, ctx: FeedContext): Promise<P
   }
   for (const id of ctx.legislatorIds) {
     const l = legislators.get(id)
-    if (l) planned.push({ key: `politician:${id}`, kind: 'politician', title: `${l.full_name} · ${l.title ?? 'Council Member'}`, comingSoon: null })
+    if (l) {
+      const comingSoon = coverage ? politicianComingSoon(levelOf(l), coverage) : null
+      planned.push({ key: `politician:${id}`, kind: 'politician', title: `${l.full_name} · ${l.title ?? 'Council Member'}`, comingSoon })
+    }
   }
   return [...new Map(planned.map((p) => [p.key, p])).values()] // a widget appears once
 }
