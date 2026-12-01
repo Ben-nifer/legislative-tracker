@@ -65,7 +65,7 @@ export interface WidgetItem {
   nextEventAt: string | null
   primarySponsorId: string | null
   score: number
-  signals: { importance?: number; recency?: number; relevance?: number; similarity?: number; cosponsor?: boolean; engagement7d?: number }
+  signals: { importance?: number; recency?: number; relevance?: number; similarity?: number; lexical?: number; contrast?: number; cosponsor?: boolean; engagement7d?: number }
 }
 
 const round = (x: number, places = 4) => Math.round(x * 10 ** places) / 10 ** places
@@ -206,18 +206,91 @@ export function rankJurisdiction(items: ItemFields[], ctx: ScoreContext): Widget
     .sort(byScore)
 }
 
+// A topic-widget candidate. `lexical` = share of the phrase's words found in the
+// title / in title + summary (Postgres english stemming), for typed interests (v3).
+export interface TopicCandidate {
+  item: ItemFields
+  similarity: number | null
+  tagged: boolean
+  lexical?: { title: number; all: number }
+  contrast?: number | null // chips (v3): similarity to the topic prototype − the item's mean over all prototypes
+}
+
+// interest_place: a typed interest filtered to a place ("bike lanes · Park Slope")
+export type TopicMode = 'chip' | 'interest' | 'interest_place'
+
+function mapRange(x: number, floor: number, ceiling: number): number {
+  return Math.min(1, Math.max(0, (x - floor) / (ceiling - floor)))
+}
+
+// Which candidates qualify and their relevance (0–1). v2: tagged → 1, else similarity
+// above the fixed floor. v3 (params.retrieval): an adaptive cutoff relative to the
+// widget's best match, and for typed phrases a lexical gate + boost (hybrid retrieval).
+export function topicRelevance(candidates: TopicCandidate[], config: RankingConfig, mode: TopicMode): Map<TopicCandidate, number> {
+  const out = new Map<TopicCandidate, number>()
+  const r = config.params.retrieval
+  if (!r) {
+    for (const c of candidates) {
+      if (c.tagged) out.set(c, 1)
+      else if (c.similarity !== null && c.similarity >= config.params.similarity_floor) out.set(c, relevanceFromSimilarity(c.similarity, config))
+    }
+    return out
+  }
+
+  if (mode === 'chip') {
+    const p = r.chip
+    if (!p) {
+      // v2 chips
+      for (const c of candidates) {
+        if (c.tagged) out.set(c, 1)
+        else if (c.similarity !== null && c.similarity >= config.params.similarity_floor) out.set(c, relevanceFromSimilarity(c.similarity, config))
+      }
+      return out
+    }
+    const untagged = candidates.filter((c) => !c.tagged && c.contrast != null)
+    const best = Math.max(-1, ...untagged.map((c) => c.contrast!))
+    const coldStart = !candidates.some((c) => c.tagged)
+    const margin = coldStart ? (p.cold_start_relative_margin ?? p.untagged_relative_margin) : p.untagged_relative_margin
+    const untaggedCutoff = Math.max(p.untagged_min_contrast, best - margin)
+    for (const c of candidates) {
+      if (c.contrast == null) {
+        if (c.tagged) out.set(c, 1) // no vector yet: trust the tag, as v2 does
+        continue
+      }
+      if (c.tagged ? c.contrast < p.tagged_min_contrast : c.contrast < untaggedCutoff) continue
+      out.set(c, Math.min(1, mapRange(c.contrast, p.relevance_floor, p.relevance_ceiling) + (c.tagged ? p.tagged_bonus : 0)))
+    }
+    return out
+  }
+
+  const p = r.interest
+  const sims = candidates.filter((c) => c.similarity !== null).map((c) => c.similarity!)
+  const best = Math.max(-1, ...sims)
+  // Inside a place the filter already narrows the set, and the best local match is often weak
+  const absFloor = mode === 'interest_place' ? (p.place_abs_floor ?? p.abs_floor) : p.abs_floor
+  const vectorCutoff = Math.max(absFloor, best - p.relative_margin)
+  for (const c of candidates) {
+    if (c.similarity === null) continue
+    const lexAll = c.lexical?.all ?? 0
+    const lexTitle = c.lexical?.title ?? 0
+    const lexical = lexAll >= p.lexical_min_coverage
+    if (!(c.similarity >= vectorCutoff || (lexical && c.similarity >= p.lexical_floor))) continue
+    const boost = !lexical ? 0 : lexTitle >= p.lexical_min_coverage ? p.lexical_title_boost : p.lexical_summary_boost
+    out.set(c, Math.min(1, mapRange(c.similarity, p.relevance_floor, p.relevance_ceiling) + boost))
+  }
+  return out
+}
+
 // Topic widgets (D25), chips and typed interests: 0.5 relevance + 0.3 recency + 0.2 importance.
-// Tagged items have relevance 1.0; untagged ones need similarity above the floor.
-export function rankTopic(
-  candidates: { item: ItemFields; similarity: number | null; tagged: boolean }[],
-  ctx: ScoreContext
-): WidgetItem[] {
+// Only qualifying candidates (topicRelevance) are scored.
+export function rankTopic(candidates: TopicCandidate[], ctx: ScoreContext, mode: TopicMode = 'chip'): WidgetItem[] {
   const w = ctx.config.weights.widgets.topic
-  const floor = ctx.config.params.similarity_floor
+  const relevanceOf = topicRelevance(candidates, ctx.config, mode)
   return candidates
-    .filter((c) => c.tagged || (c.similarity !== null && c.similarity >= floor))
-    .map(({ item, similarity, tagged }) => {
-      const relevance = tagged ? 1 : relevanceFromSimilarity(similarity!, ctx.config)
+    .filter((c) => relevanceOf.has(c))
+    .map((c) => {
+      const { item, similarity } = c
+      const relevance = relevanceOf.get(c)!
       const importance = ctx.importance(item.id) / 100
       const recency = computeRecency(item, ctx.config, ctx.now)
       return {
@@ -228,6 +301,8 @@ export function rankTopic(
           recency: round(recency),
           importance: round(importance),
           ...(similarity !== null ? { similarity: round(similarity) } : {}),
+          ...(c.lexical && (c.lexical.all > 0 || c.lexical.title > 0) ? { lexical: round(c.lexical.all, 2) } : {}),
+          ...(c.contrast != null ? { contrast: round(c.contrast) } : {}),
         },
       }
     })
@@ -268,18 +343,25 @@ export function rankTrending(items: RankInput[], ctx: Omit<ScoreContext, 'import
 }
 
 // §6.5: at most `cap` items per primary sponsor in the visible slots.
-// Items over the cap drop below the fold, keeping their order.
-export function applySponsorCap<T extends { primarySponsorId: string | null }>(
+// v3: an item that near-duplicates one already visible (companion bills, templated
+// resolutions; see params.retrieval.dedup_similarity) also drops below the fold.
+// Items that don't fit keep their order below the visible slots.
+export function applySponsorCap<T extends { id: string; primarySponsorId: string | null }>(
   ranked: T[],
   cap: number,
-  visibleSlots = VISIBLE_SLOTS
+  visibleSlots = VISIBLE_SLOTS,
+  isNearDuplicate?: (a: string, b: string) => boolean
 ): T[] {
   const visible: T[] = []
   const below: T[] = []
   const counts = new Map<string, number>()
   for (const item of ranked) {
     const sponsor = item.primarySponsorId
-    if (visible.length < visibleSlots && (!sponsor || (counts.get(sponsor) ?? 0) < cap)) {
+    const fits =
+      visible.length < visibleSlots &&
+      (!sponsor || (counts.get(sponsor) ?? 0) < cap) &&
+      !(isNearDuplicate && visible.some((v) => isNearDuplicate(v.id, item.id)))
+    if (fits) {
       visible.push(item)
       if (sponsor) counts.set(sponsor, (counts.get(sponsor) ?? 0) + 1)
     } else {
@@ -287,4 +369,11 @@ export function applySponsorCap<T extends { primarySponsorId: string | null }>(
     }
   }
   return [...visible, ...below]
+}
+
+// Near-duplicate lookup from (a, b) pairs, order-insensitive
+export function nearDuplicateLookup(pairs: { a: string; b: string }[]): ((a: string, b: string) => boolean) | undefined {
+  if (!pairs.length) return undefined
+  const set = new Set(pairs.flatMap(({ a, b }) => [`${a}|${b}`, `${b}|${a}`]))
+  return (a, b) => set.has(`${a}|${b}`)
 }

@@ -220,7 +220,7 @@ export async function resolveInterest(
   } else {
     const config = await loadRankingConfig(supabase, CONFIG_MAX_AGE_MS)
     const placeRef = parse.place_type ? { type: parse.place_type, id: parse.place_id! } : null
-    widgetItems = await rankInterestWidget(supabase, normalizedPhrase, placeRef, config, requestedAt)
+    widgetItems = await rankInterestWidget(supabase, normalizedPhrase, placeRef, config, requestedAt, undefined, parse.topic_text)
     configVersion = config.version
     const { error } = await supabase.from('widget_cache').upsert({
       widget_key: widgetKey,

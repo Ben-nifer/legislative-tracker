@@ -2,14 +2,17 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { EMBEDDING_MODEL } from '../embeddings/voyage'
 import { type RankingConfig, loadRankingConfig } from './config'
 import { type LegislatorItems, type Legislator, rankActivePoliticians } from './politicians'
+import { lexicalText } from './retrieval'
 import {
   type ItemFields,
   type RankInput,
+  type TopicCandidate,
   type WidgetItem,
   WIDGET_CACHE_SIZE,
   applySponsorCap,
   computeImportance,
   itemFields,
+  nearDuplicateLookup,
   rankJurisdiction,
   rankPolitician,
   rankTopic,
@@ -103,6 +106,31 @@ export async function loadRankInputs(supabase: SupabaseClient, config: RankingCo
   }))
 }
 
+// Near-duplicate pairs among a ranked widget's leading items (v3, params.retrieval.dedup_similarity)
+const DEDUP_WINDOW = 15
+
+export async function nearDuplicates(
+  supabase: SupabaseClient,
+  ranked: { id: string }[],
+  config: RankingConfig
+): Promise<((a: string, b: string) => boolean) | undefined> {
+  const min = config.params.retrieval?.dedup_similarity
+  if (min === undefined || min > 1 || ranked.length < 2) return undefined
+  const { data, error } = await supabase.rpc('near_duplicate_pairs', {
+    p_ids: ranked.slice(0, DEDUP_WINDOW).map((i) => i.id),
+    p_model: EMBEDDING_MODEL,
+    p_min_similarity: min,
+  })
+  if (error) throw new Error(`near_duplicate_pairs failed: ${error.message}`)
+  return nearDuplicateLookup((data ?? []) as { a: string; b: string }[])
+}
+
+// Sponsor cap + (v3) near-duplicate suppression on the visible slots, then the cache size
+export async function capWidget(supabase: SupabaseClient, ranked: WidgetItem[], config: RankingConfig): Promise<WidgetItem[]> {
+  const dup = await nearDuplicates(supabase, ranked, config)
+  return applySponsorCap(ranked, config.params.sponsor_cap, undefined, dup).slice(0, WIDGET_CACHE_SIZE)
+}
+
 // A typed interest's widget (§6.4 topic formula), filtered to its place.
 // `lookup` comes from the precompute's maps; without it (the on-demand path)
 // importance and sponsors are read for just these candidates.
@@ -112,17 +140,32 @@ export async function rankInterestWidget(
   place: { type: string; id: string } | null,
   config: RankingConfig,
   now: Date,
-  lookup?: { importance: (id: string) => number; sponsor: (id: string) => string | null }
+  lookup?: { importance: (id: string) => number; sponsor: (id: string) => string | null },
+  topicText: string = normalizedPhrase
 ): Promise<WidgetItem[]> {
-  const { data, error } = await supabase.rpc('match_interest_items', {
-    p_phrase: normalizedPhrase,
-    p_model: EMBEDDING_MODEL,
-    p_count: config.params.topic_candidate_count,
-    p_min_similarity: config.params.similarity_floor,
-    p_levels: null,
-    p_place_type: place?.type ?? null,
-    p_place_id: place?.id ?? null,
-  })
+  // v3: vector ∪ lexical candidates (030); v2: nearest by vector above the floor (024)
+  const v3 = !!config.params.retrieval
+  const { data, error } = v3
+    ? await supabase.rpc('interest_candidates', {
+        p_phrase: normalizedPhrase,
+        p_model: EMBEDDING_MODEL,
+        p_count: config.params.topic_candidate_count,
+        p_min_similarity: Math.min(config.params.retrieval!.interest.lexical_floor, config.params.similarity_floor),
+        p_levels: null,
+        p_place_type: place?.type ?? null,
+        p_place_id: place?.id ?? null,
+        p_lexical_text: lexicalText(topicText),
+        p_lexical_min_coverage: config.params.retrieval!.interest.lexical_min_coverage,
+      })
+    : await supabase.rpc('match_interest_items', {
+        p_phrase: normalizedPhrase,
+        p_model: EMBEDDING_MODEL,
+        p_count: config.params.topic_candidate_count,
+        p_min_similarity: config.params.similarity_floor,
+        p_levels: null,
+        p_place_type: place?.type ?? null,
+        p_place_id: place?.id ?? null,
+      })
   if (error) throw new Error(`Interest candidates failed: ${error.message}`)
   const rows = (data ?? []) as Record<string, unknown>[]
 
@@ -139,7 +182,7 @@ export async function rankInterestWidget(
     sponsor = (id) => (byId.get(id)?.primary_sponsor_id as string | null) ?? null
   }
 
-  const candidates = rows.map((r) => ({
+  const candidates: TopicCandidate[] = rows.map((r) => ({
     item: {
       id: r.id as string,
       title: r.title as string,
@@ -154,9 +197,43 @@ export async function rankInterestWidget(
     },
     similarity: r.similarity as number,
     tagged: false,
+    ...(v3 ? { lexical: { title: Number(r.lexical_title ?? 0), all: Number(r.lexical_all ?? 0) } } : {}),
   }))
-  const ranked = rankTopic(candidates, { config, now, importance: importance! })
-  return applySponsorCap(ranked, config.params.sponsor_cap).slice(0, WIDGET_CACHE_SIZE)
+  const ranked = rankTopic(candidates, { config, now, importance: importance! }, place ? 'interest_place' : 'interest')
+  return capWidget(supabase, ranked, config)
+}
+
+// A topic chip's widget: v3 scores candidates by topic contrast (030), v2 by similarity (025)
+export async function rankChipWidget(
+  supabase: SupabaseClient,
+  topicId: string,
+  config: RankingConfig,
+  ctx: { now: Date; importance: (id: string) => number },
+  fields: Map<string, ItemFields>
+): Promise<WidgetItem[]> {
+  const chip = config.params.retrieval?.chip
+  const { data, error } = chip
+    ? await supabase.rpc('topic_contrast_candidates', {
+        p_topic_id: topicId,
+        p_model: EMBEDDING_MODEL,
+        p_count: config.params.topic_candidate_count,
+        p_proto_weight: chip.prototype_weight,
+      })
+    : await supabase.rpc('topic_candidates', {
+        p_topic_id: topicId,
+        p_model: EMBEDDING_MODEL,
+        p_count: config.params.topic_candidate_count,
+      })
+  if (error) throw new Error(`topic candidates (${topicId}) failed: ${error.message}`)
+  const candidates: TopicCandidate[] = ((data ?? []) as { id: string; similarity: number | null; tagged: boolean; contrast?: number | null }[])
+    .filter((c) => fields.has(c.id))
+    .map((c) => ({
+      item: fields.get(c.id)!,
+      similarity: c.similarity,
+      tagged: c.tagged,
+      ...(chip ? { contrast: c.contrast ?? null } : {}),
+    }))
+  return capWidget(supabase, rankTopic(candidates, { config, ...ctx }, 'chip'), config)
 }
 
 async function upsertInBatches(supabase: SupabaseClient, table: string, rows: object[], batch: number, onConflict: string) {
@@ -170,7 +247,6 @@ export async function runPrecompute(supabase: SupabaseClient, now = new Date()):
   const started = Date.now()
   const computedAt = now.toISOString()
   const config = await loadRankingConfig(supabase)
-  const cap = config.params.sponsor_cap
 
   // 1. Importance (§6.2)
   const inputs = await loadRankInputs(supabase, config)
@@ -193,12 +269,13 @@ export async function runPrecompute(supabase: SupabaseClient, now = new Date()):
   const fields = new Map<string, ItemFields>(inputs.map((i) => [i.id, itemFields(i)]))
   const ctx = { config, now, importance: (id: string) => importance.get(id)?.score ?? 0 }
   const widgets = new Map<string, WidgetItem[] | unknown[]>()
-  const capped = (ranked: WidgetItem[]) => applySponsorCap(ranked, cap).slice(0, WIDGET_CACHE_SIZE)
+  // Sponsor cap (§6.5) + v3 near-duplicate suppression in the visible slots
+  const capped = (ranked: WidgetItem[]) => capWidget(supabase, ranked, config)
 
   // 2a. Jurisdiction widgets: Federal, State, City (only levels with items)
   for (const level of ['federal', 'state', 'city']) {
     const items = inputs.filter((i) => i.jurisdictionLevel === level).map((i) => fields.get(i.id)!)
-    if (items.length) widgets.set(`jurisdiction:${level}`, capped(rankJurisdiction(items, ctx)))
+    if (items.length) widgets.set(`jurisdiction:${level}`, await capped(rankJurisdiction(items, ctx)))
   }
 
   // 2b. Place widgets: every neighborhood (kept only if it has items), plus places anyone follows
@@ -218,27 +295,14 @@ export async function runPrecompute(supabase: SupabaseClient, now = new Date()):
     const { data, error } = await supabase.rpc('place_item_ids', { p_place_type: type, p_place_id: rest.join(':') })
     if (error) throw new Error(`place_item_ids(${key}) failed: ${error.message}`)
     const items = (data ?? []).map((r: { id: string }) => fields.get(r.id)).filter((i: ItemFields | undefined): i is ItemFields => !!i)
-    if (items.length || followedPlaces.has(key)) widgets.set(`place:${key}`, capped(rankJurisdiction(items, ctx)))
+    if (items.length || followedPlaces.has(key)) widgets.set(`place:${key}`, await capped(rankJurisdiction(items, ctx)))
   })
 
   // 2c. Topic widgets (chips): tagged items + nearest neighbors of the topic
   const { data: topics, error: topicsError } = await supabase.from('topics').select('id, slug')
   if (topicsError) throw new Error(`topics read failed: ${topicsError.message}`)
   await mapLimit(topics ?? [], RPC_CONCURRENCY, async (topic) => {
-    const { data, error } = await supabase.rpc('topic_candidates', {
-      p_topic_id: topic.id,
-      p_model: EMBEDDING_MODEL,
-      p_count: config.params.topic_candidate_count,
-    })
-    if (error) throw new Error(`topic_candidates(${topic.slug}) failed: ${error.message}`)
-    const candidates = (data ?? [])
-      .filter((c: { id: string }) => fields.has(c.id))
-      .map((c: { id: string; similarity: number | null; tagged: boolean }) => ({
-        item: fields.get(c.id)!,
-        similarity: c.similarity,
-        tagged: c.tagged,
-      }))
-    widgets.set(`topic:${topic.slug}`, capped(rankTopic(candidates, ctx)))
+    widgets.set(`topic:${topic.slug}`, await rankChipWidget(supabase, topic.id, config, ctx, fields))
   })
 
   // 2d. Typed interests: phrases anyone follows + ones requested in the last week
@@ -254,13 +318,16 @@ export async function runPrecompute(supabase: SupabaseClient, now = new Date()):
   if (phrases.size) {
     const { data: parses } = await supabase
       .from('interest_phrases')
-      .select('normalized_phrase, place_type, place_id')
+      .select('normalized_phrase, topic_text, place_type, place_id')
       .in('normalized_phrase', [...phrases])
       .eq('model', EMBEDDING_MODEL)
     const lookup = { importance: ctx.importance, sponsor: (id: string) => byId.get(id)?.primarySponsorId ?? null }
     await mapLimit(parses ?? [], RPC_CONCURRENCY, async (p) => {
       const place = p.place_type ? { type: p.place_type as string, id: p.place_id as string } : null
-      widgets.set(`interest:${p.normalized_phrase}`, await rankInterestWidget(supabase, p.normalized_phrase, place, config, now, lookup))
+      widgets.set(
+        `interest:${p.normalized_phrase}`,
+        await rankInterestWidget(supabase, p.normalized_phrase, place, config, now, lookup, (p.topic_text as string | null) ?? p.normalized_phrase)
+      )
     })
   }
 
@@ -303,7 +370,7 @@ export async function runPrecompute(supabase: SupabaseClient, now = new Date()):
   widgets.set(ACTIVE_POLITICIANS_KEY, rankActivePoliticians(legislators, itemsByLegislator, config, now))
 
   // 2f. Trending
-  widgets.set('trending', capped(rankTrending(inputs, { config, now })))
+  widgets.set('trending', await capped(rankTrending(inputs, { config, now })))
 
   // 3. Write, then drop widgets this run didn't produce (dead places, expired interests).
   // On-demand writes made during the run have a later computed_at and survive.

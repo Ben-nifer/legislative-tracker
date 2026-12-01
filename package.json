@@ -8,11 +8,18 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "eval:recs": "tsx scripts/eval/recs/run.ts",
     "backfill:content": "tsx --env-file=.env.local scripts/backfill-content-items.ts",
     "backfill:neighborhood": "tsx --env-file=.env.local scripts/backfill-neighborhood.ts",
     "backfill:embeddings": "tsx --env-file=.env.local scripts/backfill-embeddings.ts",
     "rank:widgets": "tsx --env-file=.env.local scripts/rank-widgets.ts",
-    "seed:neighborhoods": "tsx --env-file=.env.local scripts/seed-neighborhoods.ts"
+    "seed:neighborhoods": "tsx --env-file=.env.local scripts/seed-neighborhoods.ts",
+    "db:reset": "bash scripts/dev/local-db.sh reset",
+    "db:seed": "bash scripts/dev/local-db.sh seed",
+    "db:verify": "bash scripts/dev/local-db.sh verify",
+    "db:env": "bash scripts/dev/local-db.sh env",
+    "rank:local": "bash scripts/dev/with-local-env.sh tsx scripts/rank-widgets.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",
@@ -38,10 +45,12 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "pg": "^8.23.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
