@@ -1,10 +1,12 @@
 import { Twitter, Linkedin, Facebook, Instagram, Globe, Link as LinkIcon } from 'lucide-react'
 
+// Profile link platforms. Shown in ink with the platform's icon; no brand
+// colors (they fail contrast on the light theme).
 export const PLATFORMS = [
-  { key: 'twitter',   label: 'Twitter / X', Icon: Twitter,   color: 'text-sky-400'    },
-  { key: 'instagram', label: 'Instagram',   Icon: Instagram,  color: 'text-pink-400'   },
-  { key: 'linkedin',  label: 'LinkedIn',    Icon: Linkedin,   color: 'text-blue-400'   },
-  { key: 'facebook',  label: 'Facebook',    Icon: Facebook,   color: 'text-blue-500'   },
-  { key: 'substack',  label: 'Substack',    Icon: LinkIcon,   color: 'text-orange-400' },
-  { key: 'website',   label: 'Website',     Icon: Globe,      color: 'text-slate-400'  },
+  { key: 'twitter', label: 'Twitter / X', Icon: Twitter },
+  { key: 'instagram', label: 'Instagram', Icon: Instagram },
+  { key: 'linkedin', label: 'LinkedIn', Icon: Linkedin },
+  { key: 'facebook', label: 'Facebook', Icon: Facebook },
+  { key: 'substack', label: 'Substack', Icon: LinkIcon },
+  { key: 'website', label: 'Website', Icon: Globe },
 ]

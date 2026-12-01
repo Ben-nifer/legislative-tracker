@@ -1,7 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { Pencil } from 'lucide-react'
 import { updateProfile } from '@/app/actions/profile'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Textarea } from '@/components/ui/Field'
 
 export default function AboutEditor({
   initialBio,
@@ -36,54 +40,45 @@ export default function AboutEditor({
   }
 
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">About</h2>
+    <Card as="section" aria-labelledby="about-heading">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 id="about-heading" className="m-0 font-display text-heading font-bold text-ink">About</h2>
+        {isOwnProfile && !isEditing && (
+          <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)}>
+            <Pencil size={14} aria-hidden="true" /> Edit
+          </Button>
+        )}
+      </div>
 
       {isEditing ? (
-        <div className="space-y-3">
-          <textarea
+        <div className="flex flex-col gap-3">
+          <label htmlFor="about-bio" className="sr-only">About you</label>
+          <Textarea
+            id="about-bio"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             placeholder="Tell others a bit about yourself…"
             rows={3}
             maxLength={200}
             autoFocus
-            className="w-full resize-none rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
+            className="resize-none"
           />
-          {error && (
-            <p className="text-xs text-red-400">{error}</p>
-          )}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="rounded-lg bg-indigo-500 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-indigo-400 disabled:opacity-50"
-            >
+          {error && <p role="alert" className="m-0 text-small font-semibold text-danger">{error}</p>}
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={handleSave} disabled={saving}>
               {saving ? 'Saving…' : 'Save'}
-            </button>
-            <button
-              onClick={handleCancel}
-              className="text-sm text-slate-400 hover:text-slate-200 transition-colors"
-            >
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleCancel}>
               Cancel
-            </button>
-            <span className="ml-auto text-xs text-slate-600">{bio.length}/200</span>
+            </Button>
+            <span className="ml-auto text-caption text-muted">{bio.length}/200</span>
           </div>
         </div>
+      ) : bio ? (
+        <p className="m-0 text-body leading-relaxed text-ink">{bio}</p>
       ) : (
-        <div
-          onClick={isOwnProfile ? () => setIsEditing(true) : undefined}
-          className={isOwnProfile ? 'cursor-text' : undefined}
-        >
-          {bio ? (
-            <p className="text-sm text-slate-300 leading-relaxed">{bio}</p>
-          ) : (
-            <p className="text-sm italic text-slate-600">
-              {isOwnProfile ? 'Click to add a description…' : 'No bio yet.'}
-            </p>
-          )}
-        </div>
+        <p className="m-0 text-body text-muted">{isOwnProfile ? 'Add a few words about yourself.' : 'No bio yet.'}</p>
       )}
-    </section>
+    </Card>
   )
 }

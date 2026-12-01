@@ -73,9 +73,9 @@ export default function CouncilMemberFinder({
   }
 
   return (
-    <div className="rounded-xl border border-slate-700 bg-slate-800/80 p-6">
-      <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-white">
-        <MapPin size={16} className="text-indigo-400" />
+    <div className="rounded-card border border-line bg-surface p-5">
+      <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-ink">
+        <MapPin size={16} className="text-accent" />
         My Council Member
       </h2>
 
@@ -86,21 +86,21 @@ export default function CouncilMemberFinder({
           <div className="flex-1 min-w-0">
             <Link
               href={`/council-members/${member.slug}`}
-              className="font-medium text-white hover:text-indigo-300 transition-colors"
+              className="font-medium text-ink hover:text-accent transition-colors"
             >
               {member.full_name}
             </Link>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <p className="text-sm text-muted mt-0.5">
               District {member.district}
               {member.borough ? ` · ${member.borough}` : ''}
             </p>
             {communityBoard && (
-              <p className="text-sm text-slate-500">{communityBoard}</p>
+              <p className="text-sm text-muted">{communityBoard}</p>
             )}
           </div>
           <button
             onClick={() => setShowLookup(true)}
-            className="shrink-0 flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-200"
+            className="shrink-0 flex items-center gap-1.5 rounded-tile border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-line-strong hover:text-ink"
           >
             <RefreshCw size={12} /> Update
           </button>
@@ -110,12 +110,12 @@ export default function CouncilMemberFinder({
       {/* No council member set yet */}
       {!member && !showLookup && (
         <div className="text-center py-2">
-          <p className="text-sm text-slate-400 mb-3">
+          <p className="text-sm text-muted mb-3">
             Find your council member by entering your address.
           </p>
           <button
             onClick={() => setShowLookup(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-400"
+            className="inline-flex items-center gap-2 rounded-tile bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
           >
             <Search size={14} /> Find My Council Member
           </button>
@@ -132,12 +132,12 @@ export default function CouncilMemberFinder({
               onChange={e => setAddress(e.target.value)}
               placeholder="Enter your NYC street address"
               required
-              className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
+              className="flex-1 px-3 py-2 rounded-tile bg-surface border border-line-strong text-ink placeholder:text-muted text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
             />
             <button
               type="submit"
               disabled={loading || !address.trim()}
-              className="flex items-center gap-1.5 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-400 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 rounded-tile bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="animate-pulse">Looking up…</span>
@@ -148,22 +148,22 @@ export default function CouncilMemberFinder({
           </form>
 
           {lookupError && (
-            <p className="text-sm text-red-400 bg-red-500/10 rounded-lg px-3 py-2">{lookupError}</p>
+            <p className="text-sm text-danger bg-danger-soft rounded-tile px-3 py-2">{lookupError}</p>
           )}
 
           {/* Result */}
           {result?.legislator && (
-            <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-4 space-y-3">
+            <div className="rounded-tile border border-line bg-sunken p-4 space-y-3">
               <div className="flex items-start gap-3">
                 <MemberAvatar name={result.legislator.full_name} photoUrl={result.legislator.photo_url} size="sm" />
                 <div>
-                  <p className="font-medium text-white">{result.legislator.full_name}</p>
-                  <p className="text-sm text-slate-500">
+                  <p className="font-medium text-ink">{result.legislator.full_name}</p>
+                  <p className="text-sm text-muted">
                     District {result.legislator.district}
                     {result.legislator.borough ? ` · ${result.legislator.borough}` : ''}
                   </p>
                   {result.communityBoard && (
-                    <p className="text-sm text-slate-500">{result.communityBoard}</p>
+                    <p className="text-sm text-muted">{result.communityBoard}</p>
                   )}
                 </div>
               </div>
@@ -171,13 +171,13 @@ export default function CouncilMemberFinder({
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-indigo-400 disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-tile bg-accent px-3 py-1.5 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-50"
                 >
                   <Check size={14} /> {saving ? 'Saving…' : 'Save to my profile'}
                 </button>
                 <button
                   onClick={handleCancel}
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-200"
+                  className="flex items-center gap-1.5 rounded-tile px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink"
                 >
                   <X size={14} /> Cancel
                 </button>
@@ -189,7 +189,7 @@ export default function CouncilMemberFinder({
           {!result && (
             <button
               onClick={handleCancel}
-              className="text-sm text-slate-500 hover:text-slate-300 transition-colors"
+              className="text-sm text-muted hover:text-ink transition-colors"
             >
               Cancel
             </button>

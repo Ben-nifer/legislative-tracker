@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { MessageSquare } from 'lucide-react'
-import Link from 'next/link'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import { SegmentedControl } from '@/components/ui/Tabs'
+import { controlClasses } from '@/components/ui/Field'
+import { cx } from '@/components/ui/cx'
 import { addComment } from '@/app/actions/comments'
 import CommentItem, { type CommentData } from './CommentItem'
 
@@ -92,100 +95,81 @@ export default function CommentSection({
   const totalCount = comments.reduce((n, c) => n + 1 + c.replies.length, 0)
 
   return (
-    <section id="comments" className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-nyc-muted">
-          <MessageSquare size={14} />
+    <div id="comments" className="flex scroll-mt-24 flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 flex items-center gap-2 font-display text-heading font-bold text-ink">
+          <MessageSquare size={18} aria-hidden="true" className="text-muted" />
           Discussion
-          {totalCount > 0 && (
-            <span className="rounded-full bg-nyc-card-hover px-2 py-0.5 text-xs normal-case text-nyc-blue border border-nyc-border">
-              {totalCount}
-            </span>
-          )}
+          {totalCount > 0 && <span className="font-sans text-small font-semibold text-muted tabular-nums">{totalCount}</span>}
         </h2>
-
         {totalCount > 1 && (
-          <div className="flex gap-1">
-            {([
-              { value: 'latest' as Sort, label: 'Latest' },
-              { value: 'most_liked' as Sort, label: 'Most Liked' },
-            ]).map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setSort(opt.value)}
-                className={[
-                  'rounded-full px-3 py-1 text-xs font-medium transition-colors',
-                  sort === opt.value
-                    ? 'bg-nyc-card-hover text-nyc-blue border border-nyc-border'
-                    : 'text-nyc-muted hover:text-nyc-blue',
-                ].join(' ')}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Sort comments"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: 'latest', label: 'Latest' },
+              { value: 'most_liked', label: 'Most liked' },
+            ]}
+          />
         )}
       </div>
 
-      {/* Compose */}
       {isLoggedIn ? (
-        <form onSubmit={handleSubmit} className="space-y-2">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+          <label htmlFor="comment-body" className="sr-only">
+            Your comment
+          </label>
           <textarea
+            id="comment-body"
             ref={textareaRef}
             value={body}
-            onChange={(e) => { setBody(e.target.value); autoResize() }}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') handleSubmit(e as any)
+            onChange={(e) => {
+              setBody(e.target.value)
+              autoResize()
             }}
-            placeholder="Share your thoughts on this legislation…"
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') handleSubmit(e as unknown as React.FormEvent)
+            }}
+            placeholder="Share what you think about this bill…"
             rows={3}
             maxLength={MAX}
-            className="w-full resize-none overflow-hidden rounded border border-nyc-border bg-nyc-card px-3 py-2.5 text-sm text-nyc-blue placeholder-nyc-muted focus:border-nyc-orange focus:outline-none focus:ring-1 focus:ring-nyc-orange/30 transition-colors"
+            className={cx(controlClasses, 'min-h-24 resize-none overflow-hidden py-2.5 leading-relaxed')}
           />
           {error && (
-            <p className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+            <p role="alert" className="m-0 rounded-tile bg-danger-soft px-3 py-2 text-small font-semibold text-danger">
               {error}
             </p>
           )}
-          <div className="flex items-center justify-between">
-            <span className={`text-xs ${body.length > MAX * 0.9 ? 'text-amber-600' : 'text-nyc-muted/60'}`}>
+          <div className="flex items-center justify-between gap-3">
+            <span className={`text-caption ${body.length > MAX * 0.9 ? 'font-semibold text-warning' : 'text-muted'}`}>
               {body.length > 0 ? `${body.length}/${MAX} · ⌘↵ to post` : ''}
             </span>
-            <button
-              type="submit"
-              disabled={loading || !body.trim()}
-              className="rounded bg-nyc-orange px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-nyc-orange-hover disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? 'Posting…' : 'Comment'}
-            </button>
+            <Button type="submit" size="sm" disabled={loading || !body.trim()}>
+              {loading ? 'Posting…' : 'Post comment'}
+            </Button>
           </div>
         </form>
       ) : (
-        <div className="rounded border border-nyc-border bg-nyc-card-hover px-4 py-3 text-sm text-nyc-muted">
-          <Link href="/login" className="text-nyc-orange hover:underline">Sign in</Link>{' '}
-          to join the discussion.
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-tile bg-sunken px-4 py-3">
+          <span className="text-body text-muted">Sign in to join the discussion.</span>
+          <ButtonLink href="/login" variant="secondary" size="sm">
+            Sign in
+          </ButtonLink>
         </div>
       )}
 
-      {/* Comment list */}
       {sorted.length === 0 ? (
-        <p className="py-8 text-center text-sm text-nyc-muted">
-          No comments yet — be the first to share your thoughts.
-        </p>
+        <p className="m-0 py-6 text-center text-body text-muted">No comments yet. Be the first to share what you think.</p>
       ) : (
-        <div className="space-y-3">
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {sorted.map((comment) => (
-            <CommentItem
-              key={comment.id}
-              comment={comment}
-              legislationId={legislationId}
-              isLoggedIn={isLoggedIn}
-              onReply={handleReply}
-            />
+            <li key={comment.id}>
+              <CommentItem comment={comment} legislationId={legislationId} isLoggedIn={isLoggedIn} onReply={handleReply} />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </section>
+    </div>
   )
 }

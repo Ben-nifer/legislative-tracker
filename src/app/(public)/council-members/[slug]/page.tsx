@@ -1,27 +1,18 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Mail, MapPin, FileText, Users, Newspaper, TrendingUp } from 'lucide-react'
+import { ExternalLink, Mail } from 'lucide-react'
+import { PageShell } from '@/components/ui/PageShell'
+import { Card } from '@/components/ui/Card'
+import { Badge, StatusPill } from '@/components/ui/Badge'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { readableTitle } from '@/lib/display/titles'
 import { format } from 'date-fns'
 import FollowButton from '@/components/council/FollowButton'
 import MemberAvatar from '@/components/council/MemberAvatar'
 
 export const revalidate = 3600
-
-// ---------------------------------------------------------------------------
-// Status helpers
-// ---------------------------------------------------------------------------
-
-function getStatusStyle(status: string) {
-  const s = status.toLowerCase()
-  if (s.includes('enact') || s.includes('adopt') || s.includes('pass'))
-    return 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-  if (s.includes('veto') || s.includes('fail') || s.includes('withdrawn'))
-    return 'bg-red-50 text-red-700 border border-red-200'
-  if (s.includes('hearing'))
-    return 'bg-blue-50 text-nyc-blue border border-blue-200'
-  return 'bg-orange-50 text-orange-700 border border-orange-200'
-}
 
 // ---------------------------------------------------------------------------
 // Metadata
@@ -98,25 +89,31 @@ type Bill = {
 // Compact bill card
 // ---------------------------------------------------------------------------
 
-function BillCard({ bill }: { bill: Bill }) {
+function BillRow({ bill, rank }: { bill: Bill; rank?: number }) {
   return (
-    <Link
-      href={`/legislation/${bill.slug}`}
-      className="block rounded border border-nyc-border bg-nyc-card-hover p-4 transition-colors hover:border-nyc-border-light hover:bg-nyc-card"
-    >
-      <div className="mb-2 flex items-center gap-2 flex-wrap">
-        <span className={`rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${getStatusStyle(bill.status)}`}>
-          {bill.status}
-        </span>
-        <span className="font-mono text-xs text-nyc-muted">{bill.file_number}</span>
-        {bill.intro_date && (
-          <span className="ml-auto text-xs text-nyc-muted">
-            {format(new Date(bill.intro_date), 'MMM d, yyyy')}
+    <li>
+      <Link href={`/legislation/${bill.slug}`} className="flex items-start gap-3 px-4 py-3 text-ink no-underline hover:bg-canvas">
+        {rank != null && <span className="mt-0.5 w-5 flex-none text-small font-bold text-muted tabular-nums">{rank}</span>}
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusPill status={bill.status} />
+            <span className="font-mono text-caption text-muted">{bill.file_number}</span>
+            {bill.intro_date && <span className="ml-auto text-caption text-muted">{format(new Date(bill.intro_date), 'MMM d, yyyy')}</span>}
           </span>
-        )}
-      </div>
-      <p className="line-clamp-2 text-sm text-nyc-blue">{bill.title}</p>
-    </Link>
+          <span className="line-clamp-2 text-body font-semibold">{readableTitle(bill.title)}</span>
+        </span>
+      </Link>
+    </li>
+  )
+}
+
+function Stat({ value, label, detail }: { value: string; label: string; detail: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 rounded-tile bg-sunken p-3">
+      <dt className="order-2 text-small font-semibold text-ink">{label}</dt>
+      <dd className="order-1 m-0 font-display text-title font-bold text-ink tabular-nums">{value}</dd>
+      <dd className="order-3 m-0 text-caption text-muted">{detail}</dd>
+    </div>
   )
 }
 
@@ -305,262 +302,131 @@ export default async function CouncilMemberPage({
     member.community_boards?.length || member.website_url ||
     committees.length > 0 || member.caucuses?.length
 
+  const dl = 'grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]'
+  const dt = 'text-small font-semibold text-muted'
+  const dd = 'm-0 mb-2 text-body text-ink sm:mb-0'
+
   return (
-    <main className="min-h-screen bg-nyc-bg">
-      {/* Back nav */}
-      <div className="border-b border-white/10 bg-nyc-blue px-4 py-3 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl">
-          <Link
-            href="/council-members"
-            className="inline-flex items-center gap-1.5 text-sm text-blue-200 transition-colors hover:text-white"
-          >
-            <ArrowLeft size={14} /> All Council Members
-          </Link>
+    <PageShell width="narrow" className="gap-5">
+      <nav aria-label="Breadcrumb">
+        <Link href="/council-members" className="inline-flex min-h-11 items-center gap-1 text-small font-semibold text-accent hover:text-accent-hover md:min-h-8">
+          <span aria-hidden="true">←</span> Council members
+        </Link>
+      </nav>
+
+      <Card as="header" className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <MemberAvatar name={member.full_name} photoUrl={member.photo_url} size="lg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="m-0 font-display text-display-sm font-bold text-ink">{member.full_name}</h1>
+            {!member.is_active && <Badge>Former member</Badge>}
+          </div>
+          <p className="m-0 text-body text-muted">
+            {member.title ?? 'Council Member'}
+            {member.district ? ` · Council District ${member.district}` : ''}
+            {member.borough ? ` · ${member.borough}` : ''}
+          </p>
+          {member.email && (
+            <a href={`mailto:${member.email}`} className="inline-flex min-h-11 w-fit items-center gap-1.5 text-small font-semibold text-accent hover:underline md:min-h-8">
+              <Mail size={16} aria-hidden="true" /> {member.email}
+            </a>
+          )}
+          <div className="mt-1">
+            <FollowButton legislatorId={member.id} initialFollowing={isFollowing} isLoggedIn={!!user} />
+          </div>
         </div>
-      </div>
+      </Card>
 
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-4">
+      <Card as="section" aria-labelledby="standing-heading">
+        <h2 id="standing-heading" className="m-0 mb-1 font-display text-heading font-bold text-ink">On this site</h2>
+        <p className="m-0 mb-4 text-small text-muted">How people here responded to the bills this member sponsors.</p>
+        <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat value={memberApproval != null ? `${memberApproval}%` : '—'} label="Support" detail={memberSupportCount + memberOpposeCount > 0 ? `${memberSupportCount} support · ${memberOpposeCount} oppose` : 'No stances yet'} />
+          <Stat value={popularityRank != null ? `#${popularityRank}` : '—'} label="Rank by support" detail={popularityRank != null ? `of ${totalRankedMembers} members with stances` : 'Not enough stances yet'} />
+          <Stat value={followerCount.toLocaleString()} label="Followers" detail="people following here" />
+          <Stat value={primaryBills.length.toLocaleString()} label="Bills sponsored" detail="as primary sponsor" />
+        </dl>
+      </Card>
 
-        {/* ── Profile header ───────────────────────────────────── */}
-        <section className="rounded border border-nyc-border bg-nyc-card p-5">
-          <div className="flex items-start gap-5">
-            <MemberAvatar name={member.full_name} photoUrl={member.photo_url} size="lg" />
-            <div className="flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl font-bold text-nyc-blue">{member.full_name}</h1>
-                {!member.is_active && (
-                  <span className="rounded border border-nyc-border px-2 py-0.5 text-xs text-nyc-muted">
-                    Former Member
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-nyc-muted">
-                {member.title ?? 'Council Member'}
-                {member.district ? ` · District ${member.district}` : ''}
-                {member.borough ? ` · ${member.borough}` : ''}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-                {member.party && (
-                  <span className="flex items-center gap-1.5 text-nyc-muted">
-                    <MapPin size={13} /> {member.party}
-                  </span>
-                )}
-                {member.email && (
-                  <a
-                    href={`mailto:${member.email}`}
-                    className="flex items-center gap-1.5 text-nyc-orange hover:underline"
-                  >
-                    <Mail size={13} /> {member.email}
+      {hasDistrictInfo && (
+        <Card as="section" aria-labelledby="district-heading">
+          <h2 id="district-heading" className="m-0 mb-4 font-display text-heading font-bold text-ink">District and role</h2>
+          <dl className={`m-0 ${dl}`}>
+            {member.borough && (<><dt className={dt}>Borough</dt><dd className={dd}>{member.borough}</dd></>)}
+            {member.party && (<><dt className={dt}>Party</dt><dd className={dd}>{member.party}</dd></>)}
+            {member.neighborhoods?.length > 0 && (<><dt className={dt}>Neighborhoods</dt><dd className={dd}>{member.neighborhoods.join(', ')}</dd></>)}
+            {member.community_boards?.length > 0 && (<><dt className={dt}>Community boards</dt><dd className={dd}>{member.community_boards.join(', ')}</dd></>)}
+            {member.website_url && (
+              <>
+                <dt className={dt}>Website</dt>
+                <dd className={dd}>
+                  <a href={member.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-accent hover:underline">
+                    Official website <ExternalLink size={14} aria-hidden="true" />
                   </a>
-                )}
-              </div>
-              <div className="mt-3">
-                <FollowButton
-                  legislatorId={member.id}
-                  initialFollowing={isFollowing}
-                  isLoggedIn={!!user}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── District Info ────────────────────────────────────── */}
-        {hasDistrictInfo && (
-          <section className="rounded border border-nyc-border bg-nyc-card p-5 space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-nyc-muted">
-              District Info
-            </h2>
-            <dl className="space-y-2.5 text-sm">
-              {member.borough && (
-                <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-nyc-muted">Borough</dt>
-                  <dd className="text-nyc-blue">{member.borough}</dd>
-                </div>
-              )}
-              {member.party && (
-                <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-nyc-muted">Party</dt>
-                  <dd className="text-nyc-blue">{member.party}</dd>
-                </div>
-              )}
-              {member.neighborhoods?.length > 0 && (
-                <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-nyc-muted">Neighborhoods</dt>
-                  <dd className="text-nyc-blue">{member.neighborhoods.join(', ')}</dd>
-                </div>
-              )}
-              {member.community_boards?.length > 0 && (
-                <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-nyc-muted">Community Boards</dt>
-                  <dd className="text-nyc-blue">{member.community_boards.join(', ')}</dd>
-                </div>
-              )}
-              {member.website_url && (
-                <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-nyc-muted">Website</dt>
-                  <dd>
-                    <a
-                      href={member.website_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-nyc-orange hover:underline"
-                    >
-                      Official Website →
-                    </a>
-                  </dd>
-                </div>
-              )}
-              {committees.length > 0 && (
-                <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-nyc-muted">Committees</dt>
-                  <dd className="space-y-1">
+                </dd>
+              </>
+            )}
+            {committees.length > 0 && (
+              <>
+                <dt className={dt}>Committees</dt>
+                <dd className={dd}>
+                  <ul className="m-0 flex list-none flex-col gap-1 p-0">
                     {committees.map((m) => (
-                      <div key={m.committee!.slug} className="flex items-center gap-2">
-                        <span className="text-nyc-blue">{m.committee!.name}</span>
-                        {m.is_chair && (
-                          <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700">
-                            Chair
-                          </span>
-                        )}
-                      </div>
+                      <li key={m.committee!.slug} className="flex flex-wrap items-center gap-2">
+                        {m.committee!.name}
+                        {m.is_chair && <Badge tone="accent">Chair</Badge>}
+                      </li>
                     ))}
-                  </dd>
-                </div>
-              )}
-              {member.caucuses?.length > 0 && (
-                <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-nyc-muted">Caucuses</dt>
-                  <dd className="text-nyc-blue">{member.caucuses.join(', ')}</dd>
-                </div>
-              )}
-            </dl>
-          </section>
+                  </ul>
+                </dd>
+              </>
+            )}
+            {member.caucuses?.length > 0 && (<><dt className={dt}>Caucuses</dt><dd className={dd}>{member.caucuses.join(', ')}</dd></>)}
+          </dl>
+        </Card>
+      )}
+
+      <section aria-labelledby="recent-heading" className="flex flex-col gap-2.5">
+        <SectionHeader id="recent-heading" kind="Sponsored" title="Recent bills" />
+        {recentPrimaryBills.length === 0 ? (
+          <EmptyState variant="inline" title="No sponsored bills yet" className="rounded-card border border-line bg-surface" />
+        ) : (
+          <ul className="m-0 flex list-none flex-col divide-y divide-divider overflow-hidden rounded-card border border-line bg-surface p-0">
+            {recentPrimaryBills.map((bill) => <BillRow key={bill.id} bill={bill} />)}
+          </ul>
         )}
+      </section>
 
-        {/* ── Popularity & Followers ───────────────────────────── */}
-        <section className="rounded border border-nyc-border bg-nyc-card p-5">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-nyc-muted">
-            Community Standing
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {/* Popularity rank */}
-            <div className="rounded border border-nyc-border bg-nyc-card-hover p-3 text-center">
-              <div className="text-2xl font-black text-nyc-orange">
-                {popularityRank != null ? `#${popularityRank}` : '—'}
-              </div>
-              <div className="text-xs text-nyc-muted mt-0.5">
-                {popularityRank != null ? `of ${totalRankedMembers} ranked` : 'Not enough data'}
-              </div>
-              <div className="text-xs font-semibold text-nyc-blue mt-1">Popularity Rank</div>
-            </div>
+      <section aria-labelledby="engaged-heading" className="flex flex-col gap-2.5">
+        <SectionHeader id="engaged-heading" kind="Sponsored" title="Most engaged bills" />
+        {mostEngagedBills.length === 0 ? (
+          <EmptyState variant="inline" title="No engagement yet" body="Bills show up here once people take a stance or comment." className="rounded-card border border-line bg-surface" />
+        ) : (
+          <ol className="m-0 flex list-none flex-col divide-y divide-divider overflow-hidden rounded-card border border-line bg-surface p-0">
+            {mostEngagedBills.map((bill, i) => <BillRow key={bill.id} bill={bill} rank={i + 1} />)}
+          </ol>
+        )}
+      </section>
 
-            {/* Approval % */}
-            <div className="rounded border border-nyc-border bg-nyc-card-hover p-3 text-center">
-              <div className="text-2xl font-black text-emerald-600">
-                {memberApproval != null ? `${memberApproval}%` : '—'}
-              </div>
-              <div className="text-xs text-nyc-muted mt-0.5">
-                {memberSupportCount > 0 ? `${memberSupportCount} support · ${memberOpposeCount} oppose` : 'No stance data'}
-              </div>
-              <div className="text-xs font-semibold text-nyc-blue mt-1">Approval Rating</div>
-            </div>
-
-            {/* Followers */}
-            <div className="rounded border border-nyc-border bg-nyc-card-hover p-3 text-center">
-              <div className="text-2xl font-black text-nyc-blue">
-                {followerCount.toLocaleString()}
-              </div>
-              <div className="text-xs text-nyc-muted mt-0.5">on this platform</div>
-              <div className="text-xs font-semibold text-nyc-blue mt-1">
-                <span className="flex items-center justify-center gap-1"><Users size={11} /> Followers</span>
-              </div>
-            </div>
-
-            {/* Bills sponsored */}
-            <div className="rounded border border-nyc-border bg-nyc-card-hover p-3 text-center">
-              <div className="text-2xl font-black text-nyc-blue">
-                {primaryBills.length}
-              </div>
-              <div className="text-xs text-nyc-muted mt-0.5">as primary sponsor</div>
-              <div className="text-xs font-semibold text-nyc-blue mt-1">Bills Sponsored</div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── In the News ─────────────────────────────────────── */}
-        <section className="rounded border border-nyc-border bg-nyc-card p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-nyc-muted">
-            <Newspaper size={14} /> In the News
-          </h2>
-          {newsItems.length === 0 ? (
-            <p className="text-sm italic text-nyc-muted">No recent news found.</p>
-          ) : (
-            <ul className="space-y-3">
-              {newsItems.map((item, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span className="mt-0.5 shrink-0 text-xs font-bold tabular-nums text-nyc-orange">{i + 1}</span>
-                  <div className="min-w-0">
-                    <a
-                      href={item.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-medium text-nyc-blue hover:text-nyc-orange hover:underline transition-colors line-clamp-2"
-                    >
-                      {item.title}
-                    </a>
-                    <div className="mt-0.5 flex items-center gap-2 text-xs text-nyc-muted">
-                      {item.source && <span>{item.source}</span>}
-                      {item.source && item.pubDate && <span>·</span>}
-                      {item.pubDate && (
-                        <span>{new Date(item.pubDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {/* ── Recent Sponsored Bills ───────────────────────────── */}
-        <section className="rounded border border-nyc-border bg-nyc-card p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-nyc-muted">
-            <FileText size={14} /> Recent Sponsored Bills
-          </h2>
-          {recentPrimaryBills.length === 0 ? (
-            <p className="text-sm italic text-nyc-muted">No sponsored bills found.</p>
-          ) : (
-            <div className="space-y-3">
-              {recentPrimaryBills.map((bill) => (
-                <BillCard key={bill.id} bill={bill} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* ── Most Engaged Bills ───────────────────────────────── */}
-        <section className="rounded border border-nyc-border bg-nyc-card p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-nyc-muted">
-            <TrendingUp size={14} /> Most Engaged Bills
-          </h2>
-          {mostEngagedBills.length === 0 ? (
-            <p className="text-sm italic text-nyc-muted">No bills with engagement data yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {mostEngagedBills.map((bill, i) => (
-                <div key={bill.id} className="relative">
-                  <span className="absolute -left-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-nyc-orange text-xs font-bold text-white">
-                    {i + 1}
+      <section aria-labelledby="news-heading" className="flex flex-col gap-2.5">
+        <SectionHeader id="news-heading" kind="Google News" title="In the news" />
+        {newsItems.length === 0 ? (
+          <EmptyState variant="inline" title="No recent news found" className="rounded-card border border-line bg-surface" />
+        ) : (
+          <ul className="m-0 flex list-none flex-col divide-y divide-divider overflow-hidden rounded-card border border-line bg-surface p-0">
+            {newsItems.map((item, i) => (
+              <li key={i}>
+                <a href={item.link} target="_blank" rel="noopener noreferrer" className="flex flex-col gap-1 px-4 py-3 text-ink no-underline hover:bg-canvas">
+                  <span className="line-clamp-2 text-body font-semibold">{item.title}</span>
+                  <span className="text-caption text-muted">
+                    {[item.source, item.pubDate && new Date(item.pubDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join(' · ')}
                   </span>
-                  <BillCard bill={bill} />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-      </div>
-    </main>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </PageShell>
   )
 }

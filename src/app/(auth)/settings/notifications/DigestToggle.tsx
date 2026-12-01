@@ -33,19 +33,19 @@ export default function DigestToggle({ initialEnabled }: { initialEnabled: boole
         className={[
           'relative h-6 w-11 rounded-full border-2 transition-colors duration-200',
           enabled
-            ? 'border-indigo-500 bg-indigo-500'
-            : 'border-slate-600 bg-slate-700',
+            ? 'border-accent bg-accent'
+            : 'border-line-strong bg-pill',
           pending ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer',
         ].join(' ')}
       >
         <span
           className={[
-            'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200',
+            'absolute top-0.5 h-4 w-4 rounded-full bg-surface shadow transition-transform duration-200',
             enabled ? 'left-[18px]' : 'left-0.5',
           ].join(' ')}
         />
       </button>
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
     </div>
   )
 }

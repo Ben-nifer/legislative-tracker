@@ -40,11 +40,11 @@ export function FeedItemRow({ item, widgetKey }: { item: Item; widgetKey?: strin
   const className =
     'flex items-center gap-3 border-b border-civic-divider px-4 py-[13px] text-civic-ink no-underline last:border-b-0 hover:bg-civic-bg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-civic-accent'
   return external(item.href) ? (
-    <a href={item.href} className={className} aria-label={`Open ${item.title}`} target="_blank" rel="noopener noreferrer" {...data}>
+    <a href={item.href} className={className} target="_blank" rel="noopener noreferrer" {...data}>
       {body}
     </a>
   ) : (
-    <Link href={item.href} className={className} aria-label={`Open ${item.title}`} {...data}>
+    <Link href={item.href} className={className} {...data}>
       {body}
     </Link>
   )

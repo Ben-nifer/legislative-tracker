@@ -1,61 +1,168 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Civic design system (docs/design-system.md). The app-wide look since sprint
+   2026-12 (decision M1). Color values mirror src/components/ui/tokens.ts, the
+   single source of truth; tokens.test.ts fails if they drift.
+   Utilities: bg-canvas bg-surface text-ink text-muted border-line text-accent …
+   ───────────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Surfaces */
+  --color-canvas: #F6F5F1;
+  --color-surface: #FFFFFF;
+  --color-sunken: #F1EFEA;
+  --color-pill: #ECEAE4;
+
+  /* Text */
+  --color-ink: #15171C;
+  --color-muted: #4A4F5A;
+
+  /* Lines */
+  --color-line: #DAD8D1;
+  --color-line-strong: #8C8A82;
+  --color-divider: #ECEAE4;
+  --color-rule: #E3E1DA;
+  --color-dash: #C9C6BD;
+
+  /* Brand */
+  --color-accent: #0B6B5D;
+  --color-accent-hover: #08544A;
+  --color-accent-soft: #E3F0EC;
+  --color-accent-soft-hover: #D3E8E1;
+  --color-on-accent: #FFFFFF;
+
+  /* Context-label badge */
+  --color-badge-bg: #FBEBDD;
+  --color-badge-ink: #9A4A0C;
+
+  /* Semantic: support · enacted */
+  --color-success: #166534;
+  --color-success-soft: #E7F5EC;
+  --color-success-line: #9ED1B0;
+  /* Semantic: oppose · vetoed */
+  --color-danger: #B42318;
+  --color-danger-hover: #912018;
+  --color-danger-soft: #FDECEA;
+  --color-danger-line: #F2B8B2;
+  /* Semantic: neutral stance · in committee */
+  --color-warning: #8A5300;
+  --color-warning-soft: #FDF3DC;
+  --color-warning-line: #EBC77E;
+  /* Semantic: watching · hearing scheduled */
+  --color-info: #1D4ED8;
+  --color-info-soft: #E8EFFD;
+  --color-info-line: #AFC4F4;
+
+  /* Radii: rounded-tile (cards inside a section), rounded-card (sections, page cards) */
+  --radius-tile: 12px;
+  --radius-card: 14px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(21 23 28 / 0.04), 0 1px 3px rgb(21 23 28 / 0.06);
+  --shadow-raised: 0 8px 24px rgb(21 23 28 / 0.10), 0 1px 3px rgb(21 23 28 / 0.08);
+  --shadow-sheet: 0 -8px 32px rgb(21 23 28 / 0.14);
+
+  /* Type scale (Inter body, Space Grotesk via font-display for headings) */
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.1;
+  --text-display-sm: 1.75rem;
+  --text-display-sm--line-height: 1.15;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.2;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.3;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.45;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 1.3;
+  --text-overline--letter-spacing: 0.06em;
+}
+
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* NYC Option C — White cards on deep navy */
-  --color-nyc-bg:           #001A40;  /* deep navy page bg */
-  --color-nyc-card:         #FFFFFF;  /* white card surface */
-  --color-nyc-card-hover:   #F0F6FF;  /* very light blue hover */
-  --color-nyc-border:       #C8D8F0;  /* light blue card borders */
-  --color-nyc-border-light: #A0BADE;  /* slightly stronger border */
-  --color-nyc-blue:         #003DA5;  /* NYC blue — dark, readable on white */
+  /* Aliases kept for the onboarding components (same values) */
+  --font-civic: var(--font-sans);
+  --color-civic-bg: var(--color-canvas);
+  --color-civic-surface: var(--color-surface);
+  --color-civic-sunken: var(--color-sunken);
+  --color-civic-ink: var(--color-ink);
+  --color-civic-muted: var(--color-muted);
+  --color-civic-border: var(--color-line);
+  --color-civic-divider: var(--color-divider);
+  --color-civic-rule: var(--color-rule);
+  --color-civic-dash: var(--color-dash);
+  --color-civic-accent: var(--color-accent);
+  --color-civic-accent-hover: var(--color-accent-hover);
+  --color-civic-accent-soft: var(--color-accent-soft);
+  --color-civic-badge-bg: var(--color-badge-bg);
+  --color-civic-badge-ink: var(--color-badge-ink);
+  --color-civic-pill: var(--color-pill);
+
+  /* LEGACY dark NYC theme. Only pages not yet moved to the civic system use
+     these (admin, feedback, neighborhood map, proposals, login, settings).
+     Do not use in new code; see docs/design-system.md "Migration". */
+  --color-nyc-bg:           #001A40;
+  --color-nyc-card:         #FFFFFF;
+  --color-nyc-card-hover:   #F0F6FF;
+  --color-nyc-border:       #C8D8F0;
+  --color-nyc-border-light: #A0BADE;
+  --color-nyc-blue:         #003DA5;
   --color-nyc-blue-hover:   #0048C7;
-  --color-nyc-orange:       #FF6319;  /* orange — CTAs, accents, banners */
+  --color-nyc-orange:       #FF6319;
   --color-nyc-orange-hover: #FF7A3D;
-  --color-nyc-muted:        #4E6B8C;  /* blue-gray — readable on white (5:1) and dark (4:1) */
-  --color-nyc-muted-light:  #8BAAD0;  /* lighter — use on dark bg only */
-
-  /* Civic theme: onboarding and the widget home page only
-     (onboarding-build-planv1.1.md §7, design/civic-app-onboarding.html) */
-  --color-civic-bg:          #F6F5F1;
-  --color-civic-surface:     #FFFFFF;
-  --color-civic-sunken:      #F1EFEA;  /* coming-soon and empty panels */
-  --color-civic-ink:         #15171C;
-  --color-civic-muted:       #4A4F5A;
-  --color-civic-border:      #DAD8D1;
-  --color-civic-divider:     #ECEAE4;
-  --color-civic-rule:        #E3E1DA;
-  --color-civic-dash:        #C9C6BD;
-  --color-civic-accent:      #0B6B5D;
-  --color-civic-accent-hover:#08544A;
-  --color-civic-accent-soft: #E3F0EC;
-  --color-civic-badge-bg:    #FBEBDD;
-  --color-civic-badge-ink:   #9A4A0C;
-  --color-civic-pill:        #ECEAE4;
-  --font-civic:   var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), sans-serif;
+  --color-nyc-muted:        #4E6B8C;
+  --color-nyc-muted-light:  #8BAAD0;
 }
 
 :root {
-  --background: #001A40;
-  --foreground: #ffffff;
+  --header-h: 64px;
+  --bottom-nav-h: 64px;
+  color-scheme: light;
+}
+
+html {
+  background: var(--color-canvas);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
 }
 
-/* Civic pages set their own background and type */
+/* Room for the mobile bottom tab bar (≤ 768 px) */
+@media (max-width: 768px) {
+  body.has-bottom-nav {
+    padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  }
+}
+
+/* One focus ring everywhere: 2 px accent, offset, ≥ 3:1 on every surface */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+/* Kept so existing civic wrappers keep working; the body now carries the theme */
 .theme-civic {
-  background: var(--color-civic-bg);
-  color: var(--color-civic-ink);
-  font-family: var(--font-civic);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -67,4 +174,13 @@ body {
 @keyframes civic-enter {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -2,8 +2,11 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 import LegislationCard, {
   type LegislationCardData,
 } from '@/components/legislation/LegislationCard'
-import Link from 'next/link'
-import { TrendingUp, Flame, Clock, Calendar, CalendarDays, Infinity } from 'lucide-react'
+import { ChevronLeft, ChevronRight, TrendingUp } from 'lucide-react'
+import { ButtonLink } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { PageHeader, PageShell } from '@/components/ui/PageShell'
+import { Tabs } from '@/components/ui/Tabs'
 
 export const metadata = {
   title: 'Trending | NYC Legislative Tracker',
@@ -164,123 +167,71 @@ export default async function TrendingPage({
   const startRank = (page - 1) * PAGE_SIZE + 1
   const endRank = Math.min(page * PAGE_SIZE, items.length)
 
+  const PERIODS: { key: Period; label: string }[] = [
+    { key: '24h', label: '24 hours' },
+    { key: '7d', label: '7 days' },
+    { key: 'month', label: 'This month' },
+    { key: 'year', label: 'This year' },
+    { key: 'all', label: 'All time' },
+  ]
+
   return (
-    <main className="min-h-screen bg-nyc-bg">
-      {/* Header */}
-      <div className="border-b border-white/10 bg-nyc-blue px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center gap-3">
-            <TrendingUp className="text-nyc-orange" size={28} />
-            <div>
-              <h1 className="text-2xl font-black uppercase tracking-widest text-white">Trending Legislation</h1>
-              <p className="mt-0.5 text-sm text-blue-200">
-                NYC Council bills gaining the most attention
-              </p>
-            </div>
-          </div>
-
-          {/* Period tabs */}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <PeriodTab href="/trending?period=24h" active={period === '24h'} icon={<Flame size={14} />} label="24 hours" />
-            <PeriodTab href="/trending?period=7d" active={period === '7d'} icon={<Clock size={14} />} label="7 days" />
-            <PeriodTab href="/trending?period=month" active={period === 'month'} icon={<Calendar size={14} />} label="This month" />
-            <PeriodTab href="/trending?period=year" active={period === 'year'} icon={<CalendarDays size={14} />} label="This year" />
-            <PeriodTab href="/trending?period=all" active={period === 'all'} icon={<Infinity size={14} />} label="All time" />
-          </div>
-
-          {items.length > 0 && (
-            <p className="mt-4 text-xs text-blue-200/70">
-              Showing #{startRank}–#{endRank} by engagement — {periodLabel(period)}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Grid */}
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {items.length === 0 ? (
-          <EmptyState period={period} />
-        ) : (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {pageItems.map((item, i) => (
-                <div key={item.id} className="relative">
-                  <span className="absolute -left-1 -top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-nyc-orange text-xs font-bold text-white shadow">
-                    {startRank + i}
-                  </span>
-                  <LegislationCard legislation={item} />
-                </div>
-              ))}
-            </div>
-
-            {(hasPrev || hasNext) && (
-              <div className="mt-10 flex items-center justify-center gap-4">
-                {hasPrev ? (
-                  <Link
-                    href={`/trending?period=${period}&page=${page - 1}`}
-                    className="rounded border border-nyc-border bg-nyc-card px-5 py-2 text-sm font-bold text-nyc-blue transition-colors hover:border-nyc-border-light hover:text-nyc-orange"
-                  >
-                    ← Previous
-                  </Link>
-                ) : (
-                  <div className="w-28" />
-                )}
-                <span className="text-sm text-nyc-muted-light">Page {page} of {totalPages}</span>
-                {hasNext ? (
-                  <Link
-                    href={`/trending?period=${period}&page=${page + 1}`}
-                    className="rounded border border-nyc-border bg-nyc-card px-5 py-2 text-sm font-bold text-nyc-blue transition-colors hover:border-nyc-border-light hover:text-nyc-orange"
-                  >
-                    Next →
-                  </Link>
-                ) : (
-                  <div className="w-28" />
-                )}
-              </div>
-            )}
-          </>
+    <PageShell width="wide">
+      <PageHeader
+        back={{ href: '/legislation', label: 'Search legislation' }}
+        kind="Everyone"
+        title="Trending"
+        description="NYC Council bills getting the most attention here: stances, comments, follows and views."
+      >
+        <Tabs label="Time period" items={PERIODS.map((p) => ({ href: `/trending?period=${p.key}`, label: p.label, current: period === p.key }))} />
+        {items.length > 0 && (
+          <p className="m-0 text-small text-muted">
+            Showing #{startRank}–#{endRank} by engagement, {periodLabel(period)}
+          </p>
         )}
-      </div>
-    </main>
-  )
-}
+      </PageHeader>
 
-function PeriodTab({
-  href,
-  active,
-  icon,
-  label,
-}: {
-  href: string
-  active: boolean
-  icon: React.ReactNode
-  label: string
-}) {
-  return (
-    <Link
-      href={href}
-      className={[
-        'flex items-center gap-1.5 rounded border px-4 py-2 text-sm font-bold uppercase tracking-wide transition-colors',
-        active
-          ? 'border-nyc-orange bg-nyc-orange/20 text-nyc-orange'
-          : 'border-white/20 text-blue-200 hover:border-white/40 hover:text-white',
-      ].join(' ')}
-    >
-      {icon}
-      {label}
-    </Link>
-  )
-}
+      {items.length === 0 ? (
+        <EmptyState
+          icon={<TrendingUp />}
+          title="Nothing trending yet"
+          body={`Trending counts stances, comments, follows and views from the ${periodLabel(period)}. Try a longer period.`}
+          action={period !== 'all' ? <ButtonLink href="/trending?period=all" variant="secondary" size="sm">See all time</ButtonLink> : undefined}
+        />
+      ) : (
+        <>
+          <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
+            {pageItems.map((item, i) => (
+              <li key={item.id} className="flex flex-col gap-1.5">
+                <span className="text-caption font-bold text-muted tabular-nums">#{startRank + i}</span>
+                <LegislationCard legislation={item} />
+              </li>
+            ))}
+          </ol>
 
-function EmptyState({ period }: { period: Period }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-24 text-center">
-      <TrendingUp className="mb-4 text-nyc-muted-light/30" size={48} />
-      <h2 className="mb-2 text-lg font-semibold text-white">No trending data yet</h2>
-      <p className="max-w-sm text-sm text-nyc-muted-light">
-        Trending is calculated from engagement events — {periodLabel(period)}. Check back after the
-        stats refresh runs.
-      </p>
-    </div>
+          {(hasPrev || hasNext) && (
+            <nav aria-label="Pages" className="flex items-center justify-center gap-3 pt-2">
+              {hasPrev ? (
+                <ButtonLink href={`/trending?period=${period}&page=${page - 1}`} variant="secondary" size="sm">
+                  <ChevronLeft size={16} aria-hidden="true" /> Previous
+                </ButtonLink>
+              ) : (
+                <span className="w-28" />
+              )}
+              <span className="text-small font-semibold text-muted">
+                Page {page} of {totalPages}
+              </span>
+              {hasNext ? (
+                <ButtonLink href={`/trending?period=${period}&page=${page + 1}`} variant="secondary" size="sm">
+                  Next <ChevronRight size={16} aria-hidden="true" />
+                </ButtonLink>
+              ) : (
+                <span className="w-28" />
+              )}
+            </nav>
+          )}
+        </>
+      )}
+    </PageShell>
   )
 }

@@ -2,12 +2,12 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ViewLogger from '@/components/legislation/ViewLogger'
-import {
-  MessageSquare,
-  ExternalLink,
-  FileText,
-  ArrowLeft,
-} from 'lucide-react'
+import { ExternalLink, FileText } from 'lucide-react'
+import { PageShell } from '@/components/ui/PageShell'
+import { StatusPill } from '@/components/ui/Badge'
+import { Card } from '@/components/ui/Card'
+import { buttonClasses } from '@/components/ui/Button'
+import { readableTitle } from '@/lib/display/titles'
 import { format } from 'date-fns'
 import CommentThread from '@/components/comments/CommentThread'
 import EngagementSection from '@/components/legislation/EngagementSection'
@@ -48,6 +48,7 @@ type LegislationDetail = {
   file_number: string
   slug: string
   title: string
+  short_summary: string | null
   status: string
   type: string
   intro_date: string | null
@@ -85,6 +86,7 @@ async function getLegislation(slug: string): Promise<LegislationDetail | null> {
       file_number,
       slug,
       title,
+      short_summary,
       status,
       type,
       intro_date,
@@ -146,6 +148,7 @@ async function getLegislation(slug: string): Promise<LegislationDetail | null> {
     file_number: data.file_number,
     slug: data.slug,
     title: data.title,
+    short_summary: data.short_summary ?? null,
     status: data.status,
     type: data.type ?? 'other',
     intro_date: data.intro_date,
@@ -197,7 +200,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ? legislation.official_summary
     : null
   return {
-    title: `${legislation.file_number} | NYC Legislative Tracker`,
+    title: `${legislation.file_number}: ${headline(legislation)} | NYC Legislative Tracker`,
     description: summary ?? legislation.title,
   }
 }
@@ -206,17 +209,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 // Helpers
 // ---------------------------------------------------------------------------
 
-function getStatusStyle(status: string) {
-  const s = status.toLowerCase()
-  if (s.includes('enact') || s.includes('adopt') || s.includes('pass'))
-    return { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500', border: 'border border-emerald-200' }
-  if (s.includes('veto') || s.includes('fail') || s.includes('withdrawn'))
-    return { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500', border: 'border border-red-200' }
-  if (s.includes('hearing'))
-    return { bg: 'bg-blue-50', text: 'text-nyc-blue', dot: 'bg-blue-500', border: 'border border-blue-200' }
-  if (s.includes('committee'))
-    return { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500', border: 'border border-orange-200' }
-  return { bg: 'bg-slate-50', text: 'text-nyc-muted', dot: 'bg-nyc-muted', border: 'border border-nyc-border' }
+// AI headline when there is one, else the official title made readable (B4)
+function headline(l: Pick<LegislationDetail, 'short_summary' | 'title' | 'type'>): string {
+  return l.short_summary && isValidSummary(l.short_summary) ? l.short_summary : readableTitle(l.title, l.type)
 }
 
 function fmt(dateStr: string | null) {
@@ -286,156 +281,122 @@ export default async function LegislationDetailPage({
     }
   }
 
-  const statusStyle = getStatusStyle(legislation.status)
   const summary = isValidSummary(legislation.ai_summary)
     ? legislation.ai_summary
     : isValidSummary(legislation.official_summary)
     ? legislation.official_summary
     : null
   const primarySponsor = legislation.sponsors.find((s) => s.is_primary)
+  const title = headline(legislation)
+  const typeLabel = legislation.type === 'resolution' ? 'Resolution' : legislation.type === 'introduction' ? 'Bill' : legislation.type
+
+  const linkButton = buttonClasses({ variant: 'secondary', size: 'sm' })
 
   return (
-    <main className="min-h-screen bg-nyc-bg">
+    <PageShell width="narrow" className="gap-5">
       <ViewLogger legislationId={legislation.id} />
 
-      {/* Back nav */}
-      <div className="border-b border-white/10 bg-nyc-blue px-4 py-3 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl">
-          <Link
-            href="/legislation"
-            className="inline-flex items-center gap-1.5 text-sm text-blue-200 transition-colors hover:text-white"
-          >
-            <ArrowLeft size={14} /> All Legislation
-          </Link>
+      <nav aria-label="Breadcrumb">
+        <Link href="/legislation" className="inline-flex min-h-11 items-center gap-1 text-small font-semibold text-accent hover:text-accent-hover md:min-h-8">
+          <span aria-hidden="true">←</span> Search legislation
+        </Link>
+      </nav>
+
+      {/* Header */}
+      <header className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusPill status={legislation.status} />
+          <span className="text-small font-semibold text-ink capitalize">{typeLabel}</span>
+          <span className="font-mono text-small text-muted">{legislation.file_number}</span>
         </div>
-      </div>
-
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="space-y-4">
-
-          {/* ── Header ─────────────────────────────────────────────── */}
-          <section className="rounded border border-nyc-border bg-nyc-card p-5">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span
-                className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
-                {legislation.status}
-              </span>
-              <span className="font-mono text-sm text-nyc-muted">
-                {legislation.file_number}
-              </span>
-              <span className="rounded border border-nyc-border px-2.5 py-0.5 text-xs capitalize text-nyc-muted">
-                {legislation.type}
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-bold leading-snug text-nyc-blue sm:text-3xl">
-              {legislation.title}
-            </h1>
-
-            {legislation.intro_date && (
-              <p className="mt-2 text-sm text-nyc-muted">
-                Introduced {fmt(legislation.intro_date)}
-                {primarySponsor && (
-                  <> by{' '}
-                    <Link
-                      href={`/council-members/${primarySponsor.slug}`}
-                      className="text-nyc-orange hover:underline"
-                    >
-                      {primarySponsor.full_name}
-                    </Link>
-                  </>
-                )}
-              </p>
-            )}
-
-            {legislation.topics.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {legislation.topics.map((topic) => (
-                  <FollowTopicButton
-                    key={topic.id}
-                    topicId={topic.id}
-                    topicName={topic.name}
-                    initialFollowing={followedTopicIds.has(topic.id)}
-                    isLoggedIn={!!user}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* ── Summary ────────────────────────────────────────────── */}
-          <section className="rounded border border-nyc-border bg-nyc-card p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-nyc-muted">
-              <FileText size={14} /> Summary
-            </h2>
-            {summary ? (
+        <h1 className="m-0 font-display text-display-sm font-bold text-ink sm:text-display">{title}</h1>
+        {legislation.intro_date && (
+          <p className="m-0 text-body text-muted">
+            Introduced {fmt(legislation.intro_date)}
+            {primarySponsor && (
               <>
-                <p className="leading-relaxed text-nyc-blue">{summary}</p>
-                {legislation.ai_summary && isValidSummary(legislation.ai_summary) && (
-                  <p className="mt-2 text-xs text-nyc-muted/60">
-                    AI-generated summary &mdash; may not reflect official language
-                  </p>
-                )}
+                {' '}by{' '}
+                <Link href={`/council-members/${primarySponsor.slug}`} className="font-semibold text-accent underline-offset-2 hover:underline">
+                  {primarySponsor.full_name}
+                </Link>
               </>
-            ) : (
-              <p className="text-sm italic text-nyc-muted">No summary available yet.</p>
             )}
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              {legislation.full_text_url && (
-                <a
-                  href={legislation.full_text_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded border border-nyc-border px-3 py-1.5 text-xs text-nyc-muted transition-colors hover:border-nyc-border-light hover:text-nyc-blue"
-                >
-                  <ExternalLink size={12} /> Read Full Bill Text
-                </a>
-              )}
-              {legislation.legistar_url && (
-                <a
-                  href={legislation.legistar_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded border border-nyc-border px-3 py-1.5 text-xs text-nyc-muted transition-colors hover:border-nyc-border-light hover:text-nyc-blue"
-                >
-                  <ExternalLink size={12} /> View on Legistar
-                </a>
-              )}
-            </div>
-          </section>
-
-          {/* ── Sponsors + Activity (side by side, linked expand) ─── */}
-          <SponsorActivityPanel
-            sponsors={legislation.sponsors}
-            upcomingHearings={legislation.upcoming_hearings}
-            history={legislation.history}
-          />
-
-          {/* ── Engagement ──────────────────────────────────────────── */}
-          <section className="rounded border border-nyc-border bg-nyc-card p-5">
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-nyc-muted">
-              Public Engagement
-            </h2>
-            <EngagementSection
-              legislationId={legislation.id}
-              initialStats={legislation.stats}
-              initialUserStance={userStance}
-              initialWatching={isFollowing}
-              isLoggedIn={!!user}
-              friendsFollowing={friendsFollowing}
-            />
-          </section>
-
-          {/* ── Comments ────────────────────────────────────────────── */}
-          <div className="rounded border border-nyc-border bg-nyc-card p-5">
-            <CommentThread legislationId={legislation.id} />
+          </p>
+        )}
+        {legislation.topics.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {legislation.topics.map((topic) => (
+              <FollowTopicButton
+                key={topic.id}
+                topicId={topic.id}
+                topicName={topic.name}
+                initialFollowing={followedTopicIds.has(topic.id)}
+                isLoggedIn={!!user}
+              />
+            ))}
           </div>
+        )}
+      </header>
 
-        </div>
-      </div>
-    </main>
+      {/* Engagement: stance, watch, counts */}
+      <Card as="section" aria-labelledby="engagement-heading">
+        <h2 id="engagement-heading" className="m-0 mb-4 font-display text-heading font-bold text-ink">
+          Where do you stand?
+        </h2>
+        <EngagementSection
+          legislationId={legislation.id}
+          initialStats={legislation.stats}
+          initialUserStance={userStance}
+          initialWatching={isFollowing}
+          isLoggedIn={!!user}
+          friendsFollowing={friendsFollowing}
+        />
+      </Card>
+
+      {/* Summary */}
+      <Card as="section" aria-labelledby="summary-heading">
+        <h2 id="summary-heading" className="m-0 mb-3 flex items-center gap-2 font-display text-heading font-bold text-ink">
+          <FileText size={18} aria-hidden="true" className="text-muted" /> Summary
+        </h2>
+        {summary ? (
+          <>
+            <p className="m-0 text-base leading-relaxed text-ink">{summary}</p>
+            {legislation.ai_summary && isValidSummary(legislation.ai_summary) && (
+              <p className="m-0 mt-2 text-caption text-muted">Plain-language summary written by AI. It may not match the official wording.</p>
+            )}
+          </>
+        ) : (
+          <p className="m-0 text-body text-muted">No summary yet. The official title is below.</p>
+        )}
+        {title !== legislation.title && (
+          <div className="mt-4 border-t border-divider pt-3">
+            <h3 className="m-0 text-overline font-bold uppercase text-muted">Official title</h3>
+            <p className="m-0 mt-1 text-small text-muted">{legislation.title}</p>
+          </div>
+        )}
+        {(legislation.full_text_url || legislation.legistar_url) && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {legislation.full_text_url && (
+              <a href={legislation.full_text_url} target="_blank" rel="noopener noreferrer" className={linkButton}>
+                <ExternalLink size={16} aria-hidden="true" /> Read the full text
+              </a>
+            )}
+            {legislation.legistar_url && (
+              <a href={legislation.legistar_url} target="_blank" rel="noopener noreferrer" className={linkButton}>
+                <ExternalLink size={16} aria-hidden="true" /> View on Legistar
+              </a>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {/* Sponsors + timeline */}
+      <SponsorActivityPanel sponsors={legislation.sponsors} upcomingHearings={legislation.upcoming_hearings} history={legislation.history} />
+
+      {/* Comments */}
+      <Card as="section" aria-label="Comments">
+        <CommentThread legislationId={legislation.id} />
+      </Card>
+    </PageShell>
   )
 }

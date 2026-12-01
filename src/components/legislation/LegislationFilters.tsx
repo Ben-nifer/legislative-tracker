@@ -3,6 +3,9 @@
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { useCallback, useTransition } from 'react'
 import { Search, X } from 'lucide-react'
+import { controlClasses } from '@/components/ui/Field'
+import { buttonClasses } from '@/components/ui/Button'
+import { cx } from '@/components/ui/cx'
 
 type Committee = { id: string; name: string }
 type Topic = { id: string; name: string; slug: string }
@@ -51,80 +54,78 @@ export default function LegislationFilters({
   }
 
   const hasFilters = q || status || committeeId || sort !== 'most_engaged' || topic
-
-  const selectClass = 'rounded border border-nyc-border bg-nyc-card px-3 py-2 text-sm text-nyc-blue outline-none transition-colors focus:border-nyc-orange focus:ring-1 focus:ring-nyc-orange'
+  const select = cx(controlClasses, 'w-full cursor-pointer sm:w-auto sm:max-w-[240px]')
 
   return (
-    <div className={`space-y-3 transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}>
-      {/* Search input */}
-      <div className="relative w-full max-w-md">
-        <Search
-          size={15}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-nyc-muted"
-        />
+    <div role="search" aria-busy={isPending} className={cx('flex flex-col gap-3 transition-opacity', isPending && 'opacity-60')}>
+      <div className="relative w-full max-w-xl">
+        <label htmlFor="legislation-q" className="sr-only">
+          Search legislation
+        </label>
+        <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
         <input
+          id="legislation-q"
           type="search"
-          placeholder="Search by keyword, bill number, topic, or council member…"
+          placeholder="Keyword, bill number, topic or council member"
           defaultValue={q}
           onChange={(e) => updateParam('q', e.target.value)}
-          className="w-full rounded border border-nyc-border bg-nyc-card py-2 pl-9 pr-4 text-sm text-nyc-blue placeholder-nyc-muted outline-none transition-colors focus:border-nyc-orange focus:ring-1 focus:ring-nyc-orange"
+          className={cx(controlClasses, 'pl-10')}
         />
       </div>
 
-      {/* Dropdowns row */}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <label className="sr-only" htmlFor="legislation-sort">Sort</label>
         <select
-          value={status}
-          onChange={(e) => updateParam('status', e.target.value)}
-          className={`${selectClass} max-w-[200px]`}
+          id="legislation-sort"
+          value={sort}
+          onChange={(e) => updateParam('sort', e.target.value === 'most_engaged' ? '' : e.target.value)}
+          className={select}
         >
-          <option value="">All Statuses</option>
+          <option value="most_engaged">Most engaged</option>
+          <option value="most_recent">Most recent</option>
+        </select>
+
+        <label className="sr-only" htmlFor="legislation-status">Status</label>
+        <select id="legislation-status" value={status} onChange={(e) => updateParam('status', e.target.value)} className={select}>
+          <option value="">All statuses</option>
           {statuses.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>
+              {s}
+            </option>
           ))}
         </select>
 
-        <select
-          value={sort}
-          onChange={(e) => updateParam('sort', e.target.value === 'most_engaged' ? '' : e.target.value)}
-          className={`${selectClass} border-nyc-orange/50 text-nyc-orange`}
-        >
-          <option value="most_engaged">Most Engaged</option>
-          <option value="most_recent">Most Recent</option>
-        </select>
-
         {topics.length > 0 && (
-          <select
-            value={topic}
-            onChange={(e) => updateParam('topic', e.target.value)}
-            className={selectClass}
-          >
-            <option value="">All Topics</option>
-            {topics.map((t) => (
-              <option key={t.id} value={t.slug}>{t.name}</option>
-            ))}
-          </select>
+          <>
+            <label className="sr-only" htmlFor="legislation-topic">Topic</label>
+            <select id="legislation-topic" value={topic} onChange={(e) => updateParam('topic', e.target.value)} className={select}>
+              <option value="">All topics</option>
+              {topics.map((t) => (
+                <option key={t.id} value={t.slug}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </>
         )}
 
         {committees.length > 0 && (
-          <select
-            value={committeeId}
-            onChange={(e) => updateParam('committee_id', e.target.value)}
-            className={selectClass}
-          >
-            <option value="">All Committees</option>
-            {committees.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
+          <>
+            <label className="sr-only" htmlFor="legislation-committee">Committee</label>
+            <select id="legislation-committee" value={committeeId} onChange={(e) => updateParam('committee_id', e.target.value)} className={select}>
+              <option value="">All committees</option>
+              {committees.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </>
         )}
 
         {hasFilters && (
-          <button
-            onClick={clearAll}
-            className="flex items-center gap-1.5 rounded border border-nyc-border bg-nyc-card px-3 py-2 text-sm text-nyc-muted transition-colors hover:border-nyc-blue hover:bg-nyc-blue hover:text-white"
-          >
-            <X size={13} />
+          <button type="button" onClick={clearAll} className={buttonClasses({ variant: 'ghost', size: 'sm' })}>
+            <X size={16} aria-hidden="true" />
             Clear
           </button>
         )}

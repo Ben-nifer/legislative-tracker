@@ -71,7 +71,7 @@ export default function OwnProfileEditor({
     return (
       <button
         onClick={() => setIsEditing(true)}
-        className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+        className="flex items-center gap-1.5 rounded-tile border border-line bg-surface px-3 py-1.5 text-sm text-ink transition-colors hover:border-line-strong hover:text-ink"
       >
         <Pencil size={13} /> Edit Profile
       </button>
@@ -81,10 +81,10 @@ export default function OwnProfileEditor({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-white">Edit Profile</h2>
+        <h2 className="text-base font-semibold text-ink">Edit Profile</h2>
         <button
           onClick={() => setIsEditing(false)}
-          className="flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200 transition-colors"
+          className="flex items-center gap-1 text-sm text-muted hover:text-ink transition-colors"
         >
           <X size={14} /> Done
         </button>
@@ -104,11 +104,11 @@ export default function OwnProfileEditor({
         onCancel={() => setIsEditing(false)}
       />
 
-      <div className="rounded-xl border border-slate-700 bg-slate-800/80 p-6">
-        <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-white">
-          <Tag size={16} className="text-purple-400" /> Interests
+      <div className="rounded-card border border-line bg-surface p-5">
+        <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
+          <Tag size={16} className="text-accent" /> Interests
         </h2>
-        <p className="mb-4 text-xs text-slate-500">
+        <p className="mb-4 text-xs text-muted">
           Select predefined interests or create your own. These appear on your public profile.
         </p>
         <InterestTagsEditor
@@ -118,28 +118,28 @@ export default function OwnProfileEditor({
         />
       </div>
 
-      <div className="rounded-xl border border-slate-700 bg-slate-800/80 p-6">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-white">
-          <Bell size={16} className="text-indigo-400" /> Notifications
-          {notifSaving && <span className="ml-auto text-xs text-slate-500">Saving…</span>}
+      <div className="rounded-card border border-line bg-surface p-5">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-ink">
+          <Bell size={16} className="text-accent" /> Notifications
+          {notifSaving && <span className="ml-auto text-xs text-muted">Saving…</span>}
         </h2>
         <div className="space-y-4">
           {NOTIF_ROWS.map(({ key, label, desc }) => (
             <div key={key} className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-slate-200">{label}</p>
-                <p className="text-xs text-slate-500">{desc}</p>
+                <p className="text-sm font-medium text-ink">{label}</p>
+                <p className="text-xs text-muted">{desc}</p>
               </div>
               <button
                 onClick={() => handleNotifToggle(key)}
                 role="switch"
                 aria-checked={notifPrefs[key]}
-                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                  notifPrefs[key] ? 'bg-indigo-500' : 'bg-slate-600'
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  notifPrefs[key] ? 'bg-accent' : 'bg-line-strong'
                 }`}
               >
                 <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  className={`inline-block h-5 w-5 transform rounded-full bg-surface shadow transition-transform ${
                     notifPrefs[key] ? 'translate-x-5' : 'translate-x-0'
                   }`}
                 />

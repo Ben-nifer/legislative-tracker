@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { UserPlus, UserCheck } from 'lucide-react'
 import { followLegislator, unfollowLegislator } from '@/app/actions/social'
+import { buttonClasses } from '@/components/ui/Button'
 
 export default function FollowButton({
   legislatorId,
@@ -33,30 +34,28 @@ export default function FollowButton({
 
   if (!isLoggedIn) {
     return (
-      <a
-        href="/login"
-        className="inline-flex items-center gap-2 rounded-lg border border-indigo-500 px-4 py-2 text-sm text-indigo-600 transition-colors hover:border-indigo-600 hover:bg-indigo-50"
-      >
-        <UserPlus size={15} /> Follow
+      <a href="/login" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
+        <UserPlus size={16} aria-hidden="true" /> Follow
       </a>
     )
   }
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={pending}
-      className={[
-        'inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60',
-        following
-          ? 'border-indigo-500/50 bg-indigo-500/20 text-indigo-300 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300'
-          : 'border-indigo-500 text-indigo-600 hover:border-indigo-600 hover:bg-indigo-50',
-      ].join(' ')}
+      aria-pressed={following}
+      className={buttonClasses({ variant: following ? 'soft' : 'primary', size: 'sm' })}
     >
       {following ? (
-        <><UserCheck size={15} /> Following</>
+        <>
+          <UserCheck size={16} aria-hidden="true" /> Following
+        </>
       ) : (
-        <><UserPlus size={15} /> Follow</>
+        <>
+          <UserPlus size={16} aria-hidden="true" /> Follow
+        </>
       )}
     </button>
   )

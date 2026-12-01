@@ -3,12 +3,14 @@ import LegislationCard, {
   type LegislationCardData,
 } from '@/components/legislation/LegislationCard'
 import LegislationFilters from '@/components/legislation/LegislationFilters'
-import { FileText, ChevronLeft, ChevronRight } from 'lucide-react'
+import { FileText, ChevronLeft, ChevronRight, TrendingUp } from 'lucide-react'
 import { Suspense } from 'react'
-import Link from 'next/link'
+import { ButtonLink, buttonClasses } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { PageHeader, PageShell } from '@/components/ui/PageShell'
 
 export const metadata = {
-  title: 'Browse Legislation | NYC Legislative Tracker',
+  title: 'Search legislation | NYC Legislative Tracker',
   description: 'Browse and search New York City Council legislation.',
 }
 
@@ -237,104 +239,70 @@ export default async function LegislationPage({
   const hasFilters = Object.values(filters).some(Boolean)
 
   return (
-    <main className="min-h-screen bg-nyc-bg text-white">
-      {/* Page header */}
-      <div className="border-b border-nyc-border bg-nyc-blue px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center gap-3">
-            <FileText className="text-nyc-orange" size={28} />
-            <div>
-              <h1 className="text-2xl font-black uppercase tracking-widest text-white">
-                NYC Council Legislation
-              </h1>
-              <p className="mt-0.5 text-sm text-nyc-muted">
-                Browse bills introduced in the New York City Council
-              </p>
-            </div>
+    <PageShell width="wide">
+      <PageHeader
+        kind="NYC Council"
+        title="Search legislation"
+        description="Bills introduced in the New York City Council. Search by keyword, bill number or council member."
+        actions={
+          <ButtonLink href="/trending" variant="secondary" size="sm">
+            <TrendingUp size={16} aria-hidden="true" />
+            Trending
+          </ButtonLink>
+        }
+      >
+        <Suspense>
+          <LegislationFilters statuses={statuses} committees={committees} topics={topics} />
+        </Suspense>
+        <p className="m-0 text-small text-muted" aria-live="polite">
+          {hasFilters ? `${total.toLocaleString()} result${total === 1 ? '' : 's'}` : `${total.toLocaleString()} bill${total === 1 ? '' : 's'}`}
+          {totalPages > 1 && ` · page ${currentPage} of ${totalPages}`}
+        </p>
+      </PageHeader>
+
+      {legislation.length === 0 ? (
+        <EmptyState
+          icon={<FileText />}
+          title={hasFilters ? 'No results' : 'No legislation yet'}
+          body={hasFilters ? 'Try a different keyword, or clear a filter.' : 'Bills appear here after the daily sync from the City Council. Check back soon.'}
+          action={hasFilters ? <ButtonLink href="/legislation" variant="secondary" size="sm">Clear filters</ButtonLink> : undefined}
+        />
+      ) : (
+        <>
+          <h2 className="sr-only">Results</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {legislation.map((item) => (
+              <LegislationCard key={item.id} legislation={item} />
+            ))}
           </div>
 
-          {/* Filters */}
-          <div className="mt-6">
-            <Suspense>
-              <LegislationFilters statuses={statuses} committees={committees} topics={topics} />
-            </Suspense>
-          </div>
-
-          {/* Result count */}
-          <p className="mt-4 text-xs text-nyc-muted">
-            {hasFilters
-              ? `${total} result${total === 1 ? '' : 's'} found`
-              : `${total} bill${total === 1 ? '' : 's'} total`}
-            {totalPages > 1 && ` · page ${currentPage} of ${totalPages}`}
-          </p>
-        </div>
-      </div>
-
-      {/* Grid */}
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {legislation.length === 0 ? (
-          <EmptyState hasFilters={hasFilters} />
-        ) : (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {legislation.map((item) => (
-                <LegislationCard key={item.id} legislation={item} />
-              ))}
-            </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="mt-10 flex items-center justify-center gap-3">
-                {currentPage > 1 ? (
-                  <Link
-                    href={buildPageUrl(filters, currentPage - 1)}
-                    className="flex items-center gap-1.5 rounded border border-nyc-border-light bg-nyc-card px-4 py-2 text-sm font-bold text-nyc-muted transition-colors hover:border-nyc-orange hover:text-white"
-                  >
-                    <ChevronLeft size={15} /> Previous
-                  </Link>
-                ) : (
-                  <span className="flex items-center gap-1.5 rounded border border-nyc-border px-4 py-2 text-sm text-nyc-border-light cursor-not-allowed">
-                    <ChevronLeft size={15} /> Previous
-                  </span>
-                )}
-
-                <span className="text-sm font-bold text-nyc-muted">
-                  {currentPage} / {totalPages}
+          {totalPages > 1 && (
+            <nav aria-label="Pages" className="flex items-center justify-center gap-3 pt-2">
+              {currentPage > 1 ? (
+                <ButtonLink href={buildPageUrl(filters, currentPage - 1)} variant="secondary" size="sm">
+                  <ChevronLeft size={16} aria-hidden="true" /> Previous
+                </ButtonLink>
+              ) : (
+                <span aria-disabled="true" className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'pointer-events-none opacity-40' })}>
+                  <ChevronLeft size={16} aria-hidden="true" /> Previous
                 </span>
-
-                {currentPage < totalPages ? (
-                  <Link
-                    href={buildPageUrl(filters, currentPage + 1)}
-                    className="flex items-center gap-1.5 rounded border border-nyc-border-light bg-nyc-card px-4 py-2 text-sm font-bold text-nyc-muted transition-colors hover:border-nyc-orange hover:text-white"
-                  >
-                    Next <ChevronRight size={15} />
-                  </Link>
-                ) : (
-                  <span className="flex items-center gap-1.5 rounded border border-nyc-border px-4 py-2 text-sm text-nyc-border-light cursor-not-allowed">
-                    Next <ChevronRight size={15} />
-                  </span>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </main>
-  )
-}
-
-function EmptyState({ hasFilters }: { hasFilters: boolean }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-24 text-center">
-      <FileText className="mb-4 text-nyc-border" size={48} />
-      <h2 className="mb-2 text-lg font-semibold text-nyc-muted-light">
-        {hasFilters ? 'No results found' : 'No legislation yet'}
-      </h2>
-      <p className="max-w-sm text-sm text-nyc-muted">
-        {hasFilters
-          ? 'Try adjusting your filters or search term.'
-          : 'Legislation will appear here once the Legistar sync has run. Check back soon.'}
-      </p>
-    </div>
+              )}
+              <span className="text-small font-semibold text-muted tabular-nums">
+                {currentPage} / {totalPages}
+              </span>
+              {currentPage < totalPages ? (
+                <ButtonLink href={buildPageUrl(filters, currentPage + 1)} variant="secondary" size="sm">
+                  Next <ChevronRight size={16} aria-hidden="true" />
+                </ButtonLink>
+              ) : (
+                <span aria-disabled="true" className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'pointer-events-none opacity-40' })}>
+                  Next <ChevronRight size={16} aria-hidden="true" />
+                </span>
+              )}
+            </nav>
+          )}
+        </>
+      )}
+    </PageShell>
   )
 }

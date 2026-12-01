@@ -74,18 +74,18 @@ function LoginForm() {
 
 
   return (
-    <div className="min-h-screen bg-nyc-bg flex items-center justify-center px-4">
+    <div className="flex-1 flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         {/* Logo / Title */}
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-black uppercase tracking-widest text-white">NYC Legislative Tracker</h1>
-          <p className="text-nyc-muted-light mt-1 text-sm">
+          <h1 className="text-2xl font-black uppercase tracking-widest text-ink">NYC Legislative Tracker</h1>
+          <p className="text-muted mt-1 text-sm">
             Track NYC legislation that matters to you
           </p>
         </div>
 
-        <div className="bg-nyc-card rounded border border-nyc-border p-6 space-y-5">
-          <h2 className="text-lg font-bold text-nyc-blue">Sign in</h2>
+        <div className="bg-surface rounded border border-line p-6 space-y-5">
+          <h2 className="text-lg font-bold text-ink">Sign in</h2>
 
           {authError === 'auth_failed' && (
             <p className="text-sm text-red-600 bg-red-50 rounded border border-red-200 px-3 py-2">
@@ -97,7 +97,7 @@ function LoginForm() {
           <button
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded border border-nyc-border bg-nyc-card text-nyc-blue text-sm font-medium hover:bg-nyc-card-hover hover:border-nyc-border-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full min-h-11 flex items-center justify-center gap-3 px-4 py-2.5 rounded-full border border-line-strong bg-surface text-ink text-sm font-medium hover:bg-sunken hover:border-line-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <GoogleIcon />
             Continue with Google
@@ -105,9 +105,9 @@ function LoginForm() {
 
           {/* Divider */}
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-nyc-border" />
-            <span className="text-xs text-nyc-muted">or</span>
-            <div className="flex-1 h-px bg-nyc-border" />
+            <div className="flex-1 h-px bg-line" />
+            <span className="text-xs text-muted">or</span>
+            <div className="flex-1 h-px bg-line" />
           </div>
 
 
@@ -115,16 +115,16 @@ function LoginForm() {
           {sent ? (
             <div className="text-center space-y-2">
               <div className="text-2xl">📬</div>
-              <p className="text-nyc-blue font-medium text-sm">Check your email</p>
-              <p className="text-nyc-muted text-sm">
+              <p className="text-ink font-medium text-sm">Check your email</p>
+              <p className="text-muted text-sm">
                 We sent a magic link from{' '}
-                <span className="text-nyc-blue">noreply@legislative-tracker.com</span>{' '}
-                to <span className="text-nyc-blue font-medium">{email}</span>.
+                <span className="text-ink">noreply@legislative-tracker.com</span>{' '}
+                to <span className="text-ink font-medium">{email}</span>.
                 Check your spam folder if it doesn&apos;t arrive within a minute.
               </p>
               <button
                 onClick={() => setSent(false)}
-                className="text-nyc-orange hover:underline text-sm transition-colors"
+                className="text-accent hover:underline text-sm transition-colors"
               >
                 Use a different email
               </button>
@@ -132,7 +132,7 @@ function LoginForm() {
           ) : (
             <form onSubmit={handleMagicLink} className="space-y-3">
               <div>
-                <label htmlFor="email" className="block text-sm text-nyc-blue mb-1.5">
+                <label htmlFor="email" className="block text-sm text-ink mb-1.5">
                   Email address
                 </label>
                 <input
@@ -142,7 +142,7 @@ function LoginForm() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   required
-                  className="w-full px-3 py-2.5 rounded border border-nyc-border bg-white text-nyc-blue placeholder-nyc-muted text-sm focus:outline-none focus:border-nyc-orange focus:ring-1 focus:ring-nyc-orange/30 transition-colors"
+                  className="w-full px-3 py-2.5 min-h-11 rounded-tile border border-line-strong bg-surface text-ink placeholder:text-muted text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                 />
               </div>
 
@@ -153,7 +153,7 @@ function LoginForm() {
               <button
                 type="submit"
                 disabled={loading || !email}
-                className="w-full px-4 py-2.5 rounded bg-nyc-orange hover:bg-nyc-orange-hover text-white text-sm font-bold uppercase tracking-wide transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full min-h-11 px-4 py-2.5 rounded-full bg-accent hover:bg-accent-hover text-on-accent text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? 'Sending...' : 'Send magic link'}
               </button>
@@ -161,11 +161,11 @@ function LoginForm() {
           )}
         </div>
 
-        <p className="text-center text-xs text-nyc-muted-light mt-6">
+        <p className="text-center text-xs text-muted mt-6">
           By signing in, you agree to our{' '}
-          <a href="/terms" className="text-nyc-muted-light hover:text-white transition-colors">Terms</a>
+          <a href="/terms" className="text-muted hover:text-ink transition-colors">Terms</a>
           {' '}and{' '}
-          <a href="/privacy" className="text-nyc-muted-light hover:text-white transition-colors">Privacy Policy</a>
+          <a href="/privacy" className="text-muted hover:text-ink transition-colors">Privacy Policy</a>
         </p>
       </div>
     </div>

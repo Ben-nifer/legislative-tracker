@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ThumbsUp, ThumbsDown, Minus, MessageSquare, Bell } from 'lucide-react'
+import { Bell, Check, MessageSquare, Minus, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { followLegislation, unfollowLegislation } from '@/app/actions/social'
+import { StatusPill } from '@/components/ui/Badge'
+import { cx } from '@/components/ui/cx'
+import { readableTitle } from '@/lib/display/titles'
 
 export type LegislationCardData = {
   id: string
@@ -37,42 +40,26 @@ function isValidSummary(text: string | null | undefined): boolean {
   return true
 }
 
-function getCardTitle(item: LegislationCardData): string {
+// AI headline when there is one; otherwise the official title made readable
+// (gov-expert-brief §3). The summary below the title carries the details.
+export function cardTitle(item: Pick<LegislationCardData, 'short_summary' | 'title' | 'type'>): string {
   if (item.short_summary && isValidSummary(item.short_summary)) return item.short_summary
-  if (isValidSummary(item.ai_summary)) {
-    const words = item.ai_summary!.trim().split(/\s+/)
-    return words.slice(0, 10).join(' ') + (words.length > 10 ? '...' : '')
-  }
-  return item.title
+  return readableTitle(item.title, item.type)
 }
 
-function getStatusStyle(status: string) {
-  const s = status.toLowerCase()
-  if (s.includes('enact') || s.includes('adopt') || s.includes('pass'))
-    return 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-  if (s.includes('veto') || s.includes('fail') || s.includes('withdrawn'))
-    return 'bg-red-50 text-red-700 border border-red-200'
-  if (s.includes('hearing'))
-    return 'bg-blue-50 text-nyc-blue border border-blue-200'
-  if (s.includes('committee'))
-    return 'bg-orange-50 text-orange-700 border border-orange-200'
-  return 'bg-slate-100 text-nyc-muted border border-nyc-border'
-}
-
-function StatPill({ icon, count, color, label }: {
-  icon: React.ReactNode
-  count: number
-  color: string
-  label: string
-}) {
+function Stat({ icon, count, label, className }: { icon: React.ReactNode; count: number; label: string; className: string }) {
   return (
-    <span className={`flex items-center gap-1 text-sm font-bold tabular-nums ${color}`} title={label}>
+    <span className={cx('inline-flex items-center gap-1 text-small font-semibold tabular-nums', className)} title={label}>
       {icon}
       {count.toLocaleString()}
+      <span className="sr-only"> {label}</span>
     </span>
   )
 }
 
+// Level 1 card (CLAUDE.md): status, number, headline, summary, engagement counts
+// and a follow toggle. The headline link covers the card; the follow button
+// sits above it so the two never nest.
 export default function LegislationCard({
   legislation,
   initialFollowing = false,
@@ -82,7 +69,6 @@ export default function LegislationCard({
 }) {
   const [isFollowing, setIsFollowing] = useState(initialFollowing)
 
-  const statusStyle = getStatusStyle(legislation.status)
   const stats = legislation.stats ?? {
     support_count: 0,
     oppose_count: 0,
@@ -91,48 +77,35 @@ export default function LegislationCard({
     comment_count: 0,
     bookmark_count: 0,
   }
-  const cardTitle = getCardTitle(legislation)
+  const title = cardTitle(legislation)
   const summary = isValidSummary(legislation.ai_summary)
     ? legislation.ai_summary
     : isValidSummary(legislation.official_summary)
-    ? legislation.official_summary
-    : null
+      ? legislation.official_summary
+      : null
 
   return (
-    <Link
-      href={`/legislation/${legislation.slug}`}
-      className="group block rounded-xl border border-nyc-border bg-nyc-card backdrop-blur transition-all hover:border-nyc-border-light hover:bg-nyc-card-hover p-4"
-    >
-      {/* Orange left accent bar — tabloid rule line */}
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${statusStyle}`}>
-            {legislation.status}
-          </span>
-          <span className="font-mono text-xs text-nyc-muted">
-            {legislation.file_number}
-          </span>
+    <article className="group relative flex flex-col gap-2.5 rounded-card border border-line bg-surface p-4 transition-shadow hover:border-line-strong hover:shadow-card">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1">
+          <StatusPill status={legislation.status} />
+          <span className="font-mono text-caption text-muted">{legislation.file_number}</span>
         </div>
         <button
-          onClick={async (e) => {
-            e.stopPropagation()
-            e.preventDefault()
+          type="button"
+          onClick={async () => {
             const prev = isFollowing
             setIsFollowing(!prev)
-            const result = prev
-              ? await unfollowLegislation(legislation.id)
-              : await followLegislation(legislation.id)
+            const result = prev ? await unfollowLegislation(legislation.id) : await followLegislation(legislation.id)
             if (result.error) setIsFollowing(prev)
           }}
-          aria-label={isFollowing ? 'Unfollow' : 'Follow'}
-          className={[
-            'group/btn shrink-0 flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-bold uppercase tracking-wide transition-all duration-150',
-            isFollowing
-              ? 'border-nyc-orange/60 bg-nyc-orange/15 text-nyc-orange'
-              : 'border-nyc-border-light text-nyc-muted hover:border-nyc-orange/40 hover:text-nyc-orange',
-          ].join(' ')}
+          aria-pressed={isFollowing}
+          className={cx(
+            'group/btn relative z-10 inline-flex min-h-11 flex-none items-center gap-1.5 rounded-full border-[1.5px] px-3 text-small font-semibold transition-colors md:min-h-9',
+            isFollowing ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-ink hover:border-accent hover:text-accent'
+          )}
         >
-          <Bell size={11} />
+          {isFollowing ? <Check size={14} aria-hidden="true" /> : <Bell size={14} aria-hidden="true" />}
           {isFollowing ? (
             <>
               <span className="group-hover/btn:hidden">Following</span>
@@ -141,33 +114,32 @@ export default function LegislationCard({
           ) : (
             <span>Follow</span>
           )}
+          <span className="sr-only"> {legislation.file_number}</span>
         </button>
       </div>
 
-      {/* Title */}
-      <h3 className="mb-1.5 text-sm font-bold leading-snug text-nyc-blue group-hover:text-nyc-orange transition-colors">
-        {cardTitle}
+      <h3 className="m-0 line-clamp-3 text-body font-semibold leading-snug text-ink">
+        <Link
+          href={`/legislation/${legislation.slug}`}
+          className="no-underline after:absolute after:inset-0 after:rounded-card group-hover:text-accent focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+        >
+          {title}
+        </Link>
       </h3>
 
-      {/* Summary */}
       {summary ? (
-        <p className="mb-3 line-clamp-2 text-xs leading-relaxed text-nyc-muted">
-          {summary}
-        </p>
+        <p className="m-0 line-clamp-2 text-small text-muted">{summary}</p>
       ) : (
-        <p className="mb-3 text-xs italic text-nyc-muted/50">No summary available</p>
+        <p className="m-0 text-small text-muted italic">No summary yet</p>
       )}
 
-      {/* Divider */}
-      <div className="mb-3 border-t border-nyc-border" />
-
-      {/* Engagement stats */}
-      <div className="flex flex-wrap items-center gap-3">
-        <StatPill icon={<ThumbsUp size={12} />} count={stats.support_count} color="text-emerald-600" label="Support" />
-        <StatPill icon={<ThumbsDown size={12} />} count={stats.oppose_count} color="text-red-600" label="Oppose" />
-        <StatPill icon={<Minus size={12} />} count={stats.neutral_count} color="text-amber-600" label="Neutral" />
-        <StatPill icon={<MessageSquare size={12} />} count={stats.comment_count} color="text-nyc-muted" label="Comments" />
+      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-divider pt-3">
+        {/* Fixed order, never sorted by size (gov-expert-brief §6) */}
+        <Stat icon={<ThumbsUp size={14} aria-hidden="true" />} count={stats.support_count} label="support" className="text-success" />
+        <Stat icon={<ThumbsDown size={14} aria-hidden="true" />} count={stats.oppose_count} label="oppose" className="text-danger" />
+        <Stat icon={<Minus size={14} aria-hidden="true" />} count={stats.neutral_count} label="neutral" className="text-warning" />
+        <Stat icon={<MessageSquare size={14} aria-hidden="true" />} count={stats.comment_count} label="comments" className="ml-auto text-muted" />
       </div>
-    </Link>
+    </article>
   )
 }

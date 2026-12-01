@@ -35,17 +35,18 @@ export default function FollowTopicButton({
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={!isLoggedIn || pending}
-      title={isLoggedIn ? undefined : 'Sign in to follow topics'}
+      aria-pressed={following}
+      title={isLoggedIn ? (following ? `Unfollow ${topicName}` : `Follow ${topicName}`) : 'Sign in to follow topics'}
       className={[
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-50',
-        following
-          ? 'border-nyc-orange/50 bg-nyc-orange/10 text-nyc-orange'
-          : 'border-nyc-border text-nyc-muted hover:border-nyc-border-light hover:text-nyc-blue',
+        'inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-3.5 text-small font-semibold transition-colors disabled:cursor-not-allowed md:min-h-9',
+        following ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-ink hover:border-accent hover:text-accent',
+        !isLoggedIn ? 'opacity-80' : '',
       ].join(' ')}
     >
-      {following ? <Check size={12} /> : <Plus size={12} />}
+      {following ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
       {topicName}
     </button>
   )

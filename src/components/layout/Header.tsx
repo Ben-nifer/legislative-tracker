@@ -1,86 +1,59 @@
 import Link from 'next/link'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
-import UserMenu from './UserMenu'
 import NotificationBell from '@/components/notifications/NotificationBell'
-import MobileNav from './MobileNav'
-import { Scale } from 'lucide-react'
+import { buttonClasses } from '@/components/ui/Button'
+import UserMenu from './UserMenu'
+import Logo from './Logo'
+import { BottomTabBar, HeaderNav } from './NavLinks'
 
-const PUBLIC_NAV_LINKS = [
-  { href: '/legislation', label: 'Legislation' },
-  { href: '/council-members', label: 'Council Members' },
-]
-
-const AUTH_NAV_LINKS = [
-  { href: '/following', label: 'Following' },
-  { href: '/feedback', label: 'Feedback' },
-]
-
+// The app shell's header on every page (design export's civic header, made
+// app-wide in sprint 2026-12, decision M1): logo, Home / Search / Watchlist /
+// Council, notifications and the account menu. Below 768 px the four
+// destinations move to the bottom tab bar, so the header is one row: logo,
+// bell, avatar.
 export default async function Header() {
   const supabase = await createServerSupabaseClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   let profile: { display_name: string; username: string; avatar_url: string | null } | null = null
   if (user) {
-    const { data } = await supabase
-      .from('user_profiles')
-      .select('display_name, username, avatar_url')
-      .eq('id', user.id)
-      .maybeSingle()
+    const { data } = await supabase.from('user_profiles').select('display_name, username, avatar_url').eq('id', user.id).maybeSingle()
     profile = data
   }
-
-  const navLinks = user ? [...PUBLIC_NAV_LINKS, ...AUTH_NAV_LINKS] : PUBLIC_NAV_LINKS
+  const signedIn = !!user
 
   return (
-    <header className="sticky top-0 z-40 border-b border-nyc-border bg-nyc-bg/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
-        <MobileNav isLoggedIn={!!user} username={profile?.username ?? null} />
-
-        <Link
-          href="/"
-          className="flex items-center gap-2 shrink-0"
-        >
-          <Scale size={18} className="text-nyc-orange" />
-          <span className="hidden sm:inline text-sm font-black uppercase tracking-widest text-white">
-            NYC Legislative Tracker
-          </span>
-          <span className="sm:hidden text-sm font-black uppercase tracking-widest text-white">
-            NYC Tracker
-          </span>
-        </Link>
-
-        <nav className="hidden sm:flex items-center gap-1">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-nyc-muted-light transition-colors hover:bg-white/10 hover:text-white"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-3">
-          {user && profile ? (
-            <>
-              <NotificationBell />
-              <UserMenu
-                displayName={profile.display_name}
-                username={profile.username}
-                avatarUrl={profile.avatar_url ?? null}
-              />
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="rounded-lg bg-nyc-orange px-4 py-1.5 text-sm font-bold text-white transition-colors hover:bg-nyc-orange-hover"
-            >
-              Sign in
-            </Link>
-          )}
+    <>
+      <a
+        href="#content"
+        className="sr-only z-50 rounded-full bg-accent px-4 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-40 border-b border-rule bg-surface">
+        <div className="mx-auto flex h-[var(--header-h)] max-w-[1280px] items-center gap-6 px-4 sm:px-8">
+          <Link href="/" className="flex min-h-11 min-w-0 items-center rounded-tile no-underline">
+            <Logo />
+            <span className="sr-only">, home</span>
+          </Link>
+          <HeaderNav signedIn={signedIn} />
+          <div className="ml-auto flex flex-none items-center gap-1">
+            {user && profile && <NotificationBell />}
+            {user && profile ? (
+              <UserMenu displayName={profile.display_name} username={profile.username} avatarUrl={profile.avatar_url ?? null} />
+            ) : (
+              <Link href="/login" className={buttonClasses({ variant: 'primary', size: 'sm' })}>
+                Sign in
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      {/* Fixed to the viewport bottom; rendered here so it shares the header's
+          session read. The footer reserves its height. */}
+      <BottomTabBar signedIn={signedIn} />
+    </>
   )
 }

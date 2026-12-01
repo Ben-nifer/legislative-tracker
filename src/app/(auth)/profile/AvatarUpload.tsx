@@ -85,7 +85,7 @@ export default function AvatarUpload({
       <button
         type="button"
         onClick={() => !uploading && inputRef.current?.click()}
-        className="group relative h-24 w-24 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        className="group relative h-24 w-24 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         title="Change profile photo"
         disabled={uploading}
       >
@@ -100,7 +100,7 @@ export default function AvatarUpload({
             unoptimized
           />
         ) : (
-          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-indigo-500/20 text-3xl font-bold text-indigo-300">
+          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-accent-soft text-3xl font-bold text-accent">
             {initials}
           </div>
         )}
@@ -115,19 +115,19 @@ export default function AvatarUpload({
           ].join(' ')}
         >
           {uploading ? (
-            <Loader2 size={24} className="animate-spin text-white" />
+            <Loader2 size={24} className="animate-spin text-ink" />
           ) : (
-            <Camera size={20} className="text-white opacity-0 transition-opacity group-hover:opacity-100" />
+            <Camera size={20} className="text-ink opacity-0 transition-opacity group-hover:opacity-100" />
           )}
         </div>
       </button>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         {uploading ? 'Uploading…' : 'Click to change photo · JPG, PNG, WebP · max 2 MB'}
       </p>
 
       {error && (
-        <p className="text-xs text-red-400">{error}</p>
+        <p className="text-xs text-danger">{error}</p>
       )}
 
       <input

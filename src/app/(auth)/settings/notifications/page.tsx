@@ -30,18 +30,18 @@ export default async function NotificationSettingsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-nyc-bg">
+    <main className="flex-1">
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
 
         <div className="mb-8 flex items-center gap-3">
-          <Bell className="text-nyc-orange" size={24} />
+          <Bell className="text-accent" size={24} />
           <div>
-            <h1 className="text-xl font-bold text-white">Notification Settings</h1>
-            <p className="text-sm text-nyc-muted-light">Manage how you hear about legislation updates</p>
+            <h1 className="m-0 font-display text-display-sm font-bold text-ink">Notification settings</h1>
+            <p className="text-sm text-muted">Manage how you hear about legislation updates</p>
           </div>
         </div>
 
-        <div className="rounded border border-nyc-border bg-nyc-card divide-y divide-nyc-border">
+        <div className="rounded-card border border-line bg-surface divide-y divide-divider">
 
           {/* In-app notification toggles */}
           <NotificationToggles initialPrefs={notifPrefs} />
@@ -49,12 +49,12 @@ export default async function NotificationSettingsPage() {
           {/* Daily digest row */}
           <div className="flex items-start justify-between gap-6 p-5">
             <div>
-              <p className="font-medium text-nyc-blue">Daily email digest</p>
-              <p className="mt-1 text-sm text-nyc-muted">
+              <p className="font-medium text-ink">Daily email digest</p>
+              <p className="mt-1 text-sm text-muted">
                 Get a daily summary of activity on legislation you follow.
                 Sent every morning at 9 AM — only when there&apos;s something new.
               </p>
-              <p className="mt-1 text-xs text-nyc-muted/60">
+              <p className="mt-1 text-xs text-muted">
                 Delivered to: {user.email}
               </p>
             </div>

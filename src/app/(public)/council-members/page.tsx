@@ -1,10 +1,11 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { Users, TrendingUp, ThumbsUp, ThumbsDown } from 'lucide-react'
+import { PageHeader, PageShell } from '@/components/ui/PageShell'
+import { Tabs } from '@/components/ui/Tabs'
 import MemberAvatar from '@/components/council/MemberAvatar'
 
 export const metadata = {
-  title: 'Council Members | NYC Legislative Tracker',
+  title: 'Council members | NYC Legislative Tracker',
   description: 'Browse current New York City Council members.',
 }
 
@@ -33,53 +34,51 @@ type MemberStats = {
   popularityRatio: number
 }
 
-const SORT_TABS: { key: SortKey; label: string; icon: React.ReactNode }[] = [
-  { key: 'most_engaged', label: 'Most Engaged', icon: <TrendingUp size={13} /> },
-  { key: 'most_popular', label: 'Most Popular', icon: <ThumbsUp size={13} /> },
-  { key: 'least_popular', label: 'Least Popular', icon: <ThumbsDown size={13} /> },
+const SORT_TABS: { key: SortKey; label: string }[] = [
+  { key: 'most_engaged', label: 'Most engaged' },
+  { key: 'most_popular', label: 'Most support' },
+  { key: 'least_popular', label: 'Most opposition' },
 ]
 
-function MemberCard({
-  m,
-  stats,
-  sort,
-}: {
-  m: Member
-  stats?: MemberStats
-  sort: SortKey
-}) {
+function MemberCard({ m, stats, sort, rank }: { m: Member; stats?: MemberStats; sort: SortKey; rank: number }) {
   return (
-    <Link
-      href={`/council-members/${m.slug}`}
-      className="flex items-start gap-3 rounded border border-nyc-border bg-nyc-card p-4 transition-colors hover:border-nyc-border-light hover:bg-nyc-card-hover"
-    >
+    <li className="relative flex min-w-0 items-start gap-3 rounded-card border border-line bg-surface p-4 transition-shadow hover:border-line-strong hover:shadow-card">
       <MemberAvatar name={m.full_name} photoUrl={m.photo_url} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="font-bold text-nyc-blue truncate">{m.full_name}</p>
-        <p className="text-xs text-nyc-muted mt-0.5">
-          {m.district ? `District ${m.district}` : (m.title ?? 'Council Member')}
+        <h2 className="m-0 truncate text-body font-semibold text-ink">
+          <Link
+            href={`/council-members/${m.slug}`}
+            className="no-underline after:absolute after:inset-0 after:rounded-card hover:text-accent focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+          >
+            {m.full_name}
+          </Link>
+        </h2>
+        <p className="m-0 mt-0.5 text-small text-muted">
+          {m.district ? `Council District ${m.district}` : (m.title ?? 'Council Member')}
           {m.borough ? ` · ${m.borough}` : ''}
+          {m.party ? ` · ${m.party}` : ''}
         </p>
-        {m.party && <p className="text-xs text-nyc-muted/60 mt-0.5">{m.party}</p>}
-
-        {stats && stats.total > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span className="text-emerald-600">{stats.support} support</span>
-            <span className="text-red-600">{stats.oppose} oppose</span>
-            {sort === 'most_engaged' && (
-              <span className="text-amber-600">{stats.neutral} neutral</span>
-            )}
-            <span className="ml-auto text-slate-500">
+        {stats && stats.total > 0 ? (
+          <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption">
+            <span className="font-semibold text-success">{stats.support} support</span>
+            <span className="font-semibold text-danger">{stats.oppose} oppose</span>
+            <span className="font-semibold text-warning">{stats.neutral} neutral</span>
+            <span className="ml-auto text-muted">
               {sort === 'most_popular' || sort === 'least_popular'
                 ? stats.support + stats.oppose > 0
-                  ? `${Math.round((stats.support / (stats.support + stats.oppose)) * 100)}% approval`
-                  : '—'
+                  ? `${Math.round((stats.support / (stats.support + stats.oppose)) * 100)}% support`
+                  : 'No stances yet'
                 : `${stats.total.toLocaleString()} total`}
             </span>
-          </div>
+          </p>
+        ) : (
+          <p className="m-0 mt-2 text-caption text-muted">No stances on their bills yet</p>
         )}
       </div>
-    </Link>
+      <span className="flex-none text-caption font-semibold text-muted tabular-nums" aria-label={`Rank ${rank}`}>
+        #{rank}
+      </span>
+    </li>
   )
 }
 
@@ -190,50 +189,27 @@ export default async function CouncilMembersPage({
   })
 
   return (
-    <main className="min-h-screen bg-nyc-bg">
-      <div className="border-b border-nyc-border bg-nyc-blue px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center gap-3">
-            <Users className="text-nyc-orange" size={28} />
-            <div>
-              <h1 className="text-2xl font-black uppercase tracking-widest text-white">Council Members</h1>
-              <p className="mt-0.5 text-sm text-blue-200">
-                {memberList.length} active members of the New York City Council
-              </p>
-            </div>
-          </div>
+    <PageShell width="wide">
+      <PageHeader
+        kind="NYC Council"
+        title="Council members"
+        description={`${memberList.length} members of the New York City Council, ranked by how people here respond to the bills they sponsor.`}
+      >
+        <Tabs
+          label="Rank council members by"
+          items={SORT_TABS.map((tab) => ({
+            href: tab.key === 'most_engaged' ? '/council-members' : `/council-members?sort=${tab.key}`,
+            label: tab.label,
+            current: sort === tab.key,
+          }))}
+        />
+      </PageHeader>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {SORT_TABS.map((tab) => (
-              <Link
-                key={tab.key}
-                href={tab.key === 'most_engaged' ? '/council-members' : `/council-members?sort=${tab.key}`}
-                className={`flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm font-bold uppercase tracking-wide transition-colors ${
-                  sort === tab.key
-                    ? 'border-nyc-orange bg-nyc-orange/20 text-nyc-orange'
-                    : 'border-white/20 text-blue-200 hover:border-white/40 hover:text-white'
-                }`}
-              >
-                {tab.icon}
-                {tab.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {sortedMembers.map((m, i) => (
-            <div key={m.id} className="relative">
-              <span className="absolute -left-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-nyc-blue text-xs font-black text-white">
-                {i + 1}
-              </span>
-              <MemberCard m={m} stats={statsByMember.get(m.id)} sort={sort} />
-            </div>
-          ))}
-        </div>
-      </div>
-    </main>
+      <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        {sortedMembers.map((m, i) => (
+          <MemberCard key={m.id} m={m} stats={statsByMember.get(m.id)} sort={sort} rank={i + 1} />
+        ))}
+      </ol>
+    </PageShell>
   )
 }
