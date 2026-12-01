@@ -17,6 +17,36 @@ insert into sources (slug, name, kind, enabled, config) values
 on conflict (slug) do nothing;  -- never flips enabled back off
 
 -- ------------------------------------------------------------
+-- Coverage registry (026): state and federal switch on at 50 live items, not 1,
+-- so a level doesn't light up on a handful of end-of-session bills (brief R1).
+-- City and neighborhood keep "any live item".
+-- ------------------------------------------------------------
+create or replace function coverage_levels()
+returns table (level text, live boolean)
+language sql
+stable
+set search_path = public
+as $$
+  select l.level,
+         case when l.level = 'neighborhood' then exists (
+           select 1
+           from content_item_places cip
+           join content_items ci on ci.id = cip.content_item_id and not ci.is_dead
+           join sources s on s.id = ci.source_id and s.enabled
+           where cip.place_type = 'neighborhood'
+         ) else (
+           select count(*) from (
+             select 1
+             from content_items ci
+             join sources s on s.id = ci.source_id and s.enabled
+             where ci.jurisdiction_level = l.level and not ci.is_dead
+             limit 50
+           ) live_items
+         ) >= case when l.level in ('state', 'federal') then 50 else 1 end end
+  from unnest(array['federal', 'state', 'city', 'neighborhood']) as l(level);
+$$;
+
+-- ------------------------------------------------------------
 -- NY Legislature people: "senate:{district}" / "assembly:{district}" (what the
 -- adapter reads from a sponsor's districtCode) and the OpenStates person ID
 -- ------------------------------------------------------------

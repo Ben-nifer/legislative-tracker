@@ -11,6 +11,9 @@ export interface RosterSnapshot {
   members: RosterMember[]
 }
 
+// A state or federal level is live once it has this many live items (brief R1)
+export const LEVEL_LIVE_MIN = 50
+
 export const NY_SOURCE_SLUG = 'ny-legislature'
 export const CONGRESS_SOURCE_SLUG = 'us-congress'
 
@@ -132,6 +135,36 @@ insert into sources (slug, name, kind, enabled, config) values
   (${lit(NY_SOURCE_SLUG)}, 'New York State Legislature (Open Legislation)', 'legislature', false, '{"base_url": "https://legislation.nysenate.gov/api/3"}'),
   (${lit(CONGRESS_SOURCE_SLUG)}, 'U.S. Congress (Congress.gov)', 'legislature', false, '{"base_url": "https://api.congress.gov/v3"}')
 on conflict (slug) do nothing;  -- never flips enabled back off
+
+-- ------------------------------------------------------------
+-- Coverage registry (026): state and federal switch on at ${LEVEL_LIVE_MIN} live items, not 1,
+-- so a level doesn't light up on a handful of end-of-session bills (brief R1).
+-- City and neighborhood keep "any live item".
+-- ------------------------------------------------------------
+create or replace function coverage_levels()
+returns table (level text, live boolean)
+language sql
+stable
+set search_path = public
+as $$
+  select l.level,
+         case when l.level = 'neighborhood' then exists (
+           select 1
+           from content_item_places cip
+           join content_items ci on ci.id = cip.content_item_id and not ci.is_dead
+           join sources s on s.id = ci.source_id and s.enabled
+           where cip.place_type = 'neighborhood'
+         ) else (
+           select count(*) from (
+             select 1
+             from content_items ci
+             join sources s on s.id = ci.source_id and s.enabled
+             where ci.jurisdiction_level = l.level and not ci.is_dead
+             limit ${LEVEL_LIVE_MIN}
+           ) live_items
+         ) >= case when l.level in ('state', 'federal') then ${LEVEL_LIVE_MIN} else 1 end end
+  from unnest(array['federal', 'state', 'city', 'neighborhood']) as l(level);
+$$;
 
 -- ------------------------------------------------------------
 -- NY Legislature people: "senate:{district}" / "assembly:{district}" (what the

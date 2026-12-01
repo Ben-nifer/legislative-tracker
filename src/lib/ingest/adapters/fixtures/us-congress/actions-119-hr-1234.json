@@ -1,0 +1,12 @@
+{
+  "actions": [
+    { "actionDate": "2025-09-18", "committees": [{ "name": "Commerce, Science, and Transportation Committee", "systemCode": "sscm00" }], "sourceSystem": { "code": 0, "name": "Senate" }, "text": "Received in the Senate and Read twice and referred to the Committee on Commerce, Science, and Transportation.", "type": "IntroReferral" },
+    { "actionCode": "8000", "actionDate": "2025-09-17", "actionTime": "15:42:11", "recordedVotes": [{ "chamber": "House", "congress": 119, "date": "2025-09-17T19:42:11Z", "rollNumber": 247, "sessionNumber": 1, "url": "https://clerk.house.gov/evs/2025/roll247.xml" }], "sourceSystem": { "code": 2, "name": "House floor actions" }, "text": "On passage Passed by the Yeas and Nays: 301 - 118 (Roll no. 247).", "type": "Floor" },
+    { "actionCode": "H12410", "actionDate": "2025-07-22", "sourceSystem": { "code": 2, "name": "House floor actions" }, "text": "Placed on the Union Calendar, Calendar No. 140.", "type": "Calendars" },
+    { "actionCode": "H12200", "actionDate": "2025-07-22", "sourceSystem": { "code": 2, "name": "House floor actions" }, "text": "Reported (Amended) by the Committee on Transportation and Infrastructure. H. Rept. 119-201.", "type": "Committee" },
+    { "actionCode": "H11100", "actionDate": "2025-02-11", "committees": [{ "name": "Transportation and Infrastructure Committee", "systemCode": "hspw00" }], "sourceSystem": { "code": 2, "name": "House floor actions" }, "text": "Referred to the Committee on Transportation and Infrastructure.", "type": "IntroReferral" },
+    { "actionCode": "Intro-H", "actionDate": "2025-02-11", "sourceSystem": { "code": 9, "name": "Library of Congress" }, "text": "Introduced in House", "type": "IntroReferral" }
+  ],
+  "pagination": { "count": 6 },
+  "request": { "billNumber": "1234", "billType": "hr", "congress": "119", "contentType": "application/json", "format": "json" }
+}

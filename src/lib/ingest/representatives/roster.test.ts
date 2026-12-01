@@ -103,6 +103,12 @@ describe('migrations 028/029 are generated from the snapshot', () => {
     expect(sql).toContain('on conflict (slug) do nothing')
   })
 
+  it('switches state and federal on at 50 live items, city and neighborhood at 1 (brief R1)', () => {
+    const sql = migration029(snapshot)
+    expect(sql).toContain('create or replace function coverage_levels()')
+    expect(sql).toContain("case when l.level in ('state', 'federal') then 50 else 1 end")
+  })
+
   it('maps NY seats by chamber + district and Congress by bioguide ID', () => {
     const sql = migration029(snapshot)
     expect(nySeatExternalId('senate', '059')).toBe('senate:59')

@@ -1,0 +1,8 @@
+{
+  "cosponsors": [
+    { "bioguideId": "M001188", "district": 6, "firstName": "Grace", "fullName": "Rep. Meng, Grace [D-NY-6]", "isOriginalCosponsor": true, "lastName": "Meng", "party": "D", "sponsorshipDate": "2025-02-11", "state": "NY", "url": "https://api.congress.gov/v3/member/M001188?format=json" },
+    { "bioguideId": "X000001", "district": 12, "firstName": "Pat", "fullName": "Rep. Example, Pat [R-CA-12]", "isOriginalCosponsor": false, "lastName": "Example", "party": "R", "sponsorshipDate": "2025-03-02", "state": "CA", "url": "https://api.congress.gov/v3/member/X000001?format=json" }
+  ],
+  "pagination": { "count": 2, "countIncludingWithdrawnCosponsors": 2 },
+  "request": { "billNumber": "1234", "billType": "hr", "congress": "119", "contentType": "application/json", "format": "json" }
+}

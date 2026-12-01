@@ -1,0 +1,9 @@
+{
+  "bills": [
+    { "congress": 119, "latestAction": { "actionDate": "2025-03-04", "text": "Referred to the House Committee on Agriculture." }, "number": "999", "originChamber": "House", "originChamberCode": "H", "title": "Rural Broadband Grants Act", "type": "HR", "updateDate": "2025-11-30T07:00:00Z", "updateDateIncludingText": "2025-11-30T07:00:00Z", "url": "https://api.congress.gov/v3/bill/119/hr/999?format=json" },
+    { "congress": 119, "latestAction": { "actionDate": "2025-09-18", "text": "Received in the Senate and Read twice and referred to the Committee on Commerce, Science, and Transportation." }, "number": "1234", "originChamber": "House", "originChamberCode": "H", "title": "Transit Station Accessibility Act", "type": "HR", "updateDate": "2025-11-30T08:05:22Z", "updateDateIncludingText": "2025-11-30T08:05:22Z", "url": "https://api.congress.gov/v3/bill/119/hr/1234?format=json" },
+    { "congress": 119, "latestAction": { "actionDate": "2025-10-01", "text": "Read twice and referred to the Committee on Health, Education, Labor, and Pensions." }, "number": "2000", "originChamber": "Senate", "originChamberCode": "S", "title": "World Trade Center Health Program Funding Act", "type": "S", "updateDate": "2025-11-30T09:10:00Z", "updateDateIncludingText": "2025-11-30T09:10:00Z", "url": "https://api.congress.gov/v3/bill/119/s/2000?format=json" }
+  ],
+  "pagination": { "count": 3 },
+  "request": { "congress": "119", "contentType": "application/json", "format": "json" }
+}
