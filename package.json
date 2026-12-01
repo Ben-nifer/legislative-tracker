@@ -12,7 +12,13 @@
     "backfill:neighborhood": "tsx --env-file=.env.local scripts/backfill-neighborhood.ts",
     "backfill:embeddings": "tsx --env-file=.env.local scripts/backfill-embeddings.ts",
     "rank:widgets": "tsx --env-file=.env.local scripts/rank-widgets.ts",
-    "seed:neighborhoods": "tsx --env-file=.env.local scripts/seed-neighborhoods.ts"
+    "seed:neighborhoods": "tsx --env-file=.env.local scripts/seed-neighborhoods.ts",
+    "db:reset": "bash scripts/dev/local-db.sh reset",
+    "db:seed": "bash scripts/dev/local-db.sh seed",
+    "db:verify": "bash scripts/dev/local-db.sh verify",
+    "db:env": "bash scripts/dev/local-db.sh env",
+    "rank:local": "bash scripts/dev/with-local-env.sh tsx scripts/rank-widgets.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",
