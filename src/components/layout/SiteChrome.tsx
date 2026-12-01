@@ -1,13 +1,14 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { flags } from '@/lib/flags'
 
-// Hides the site header and footer where the civic pages bring their own:
-// /welcome (full-screen onboarding) and, with the new-onboarding flag on, the
-// widget home page (build plan §7).
+// Every page gets the same header, bottom tabs and footer (decision M1). The
+// one exception is /welcome: onboarding is full-screen with its own minimal bar
+// (build plan §5).
+export function isFullScreen(pathname: string): boolean {
+  return pathname === '/welcome' || pathname.startsWith('/welcome/')
+}
+
 export default function SiteChrome({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
-  const civic = pathname.startsWith('/welcome') || (flags.newOnboarding && pathname === '/')
-  return civic ? null : <>{children}</>
+  return isFullScreen(usePathname()) ? null : <>{children}</>
 }

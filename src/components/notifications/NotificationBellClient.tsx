@@ -52,12 +52,12 @@ export default function NotificationBellClient({
   return (
     <Link
       href="/notifications"
-      className="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
+      className="relative flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink"
       aria-label={count > 0 ? `${count} unread notifications` : 'Notifications'}
     >
-      <Bell size={18} />
+      <Bell size={20} aria-hidden="true" />
       {label && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+        <span aria-hidden="true" className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-danger px-1 text-[10px] font-bold leading-none text-on-accent">
           {label}
         </span>
       )}

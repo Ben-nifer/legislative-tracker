@@ -7,10 +7,8 @@ import { contextFromGuest, loadUserContext } from '@/lib/feed/context'
 import { GUEST_CONTEXT_COOKIE, parseGuestContext } from '@/lib/onboarding/guest'
 import { SESSION_ID_COOKIE, readSessionId } from '@/lib/onboarding/session'
 import { getCoverage } from '@/lib/onboarding/data/coverage'
-import CivicHeader from './CivicHeader'
 import { ComingSoonPill, WidgetSection } from './WidgetSection'
 import { BuildFeedBanner, CustomizeHint, SaveFeedPrompt } from './HomePrompts'
-import { civicFontClasses } from './fonts'
 import FeedClickLogger from './FeedClickLogger'
 
 // S6 / the widget home page (build plan §6, design export "Here's your page"):
@@ -26,13 +24,11 @@ export default async function WidgetHome() {
   const cookieStore = await cookies()
   const sessionId = readSessionId(cookieStore.get(SESSION_ID_COOKIE)?.value)
 
-  const [ctx, profile, coverage] = await Promise.all([
+  // The header (avatar, sign-in) comes from the app shell in the root layout
+  const [ctx, coverage] = await Promise.all([
     user
       ? loadUserContext(service, user.id)
       : Promise.resolve(contextFromGuest(parseGuestContext(cookieStore.get(GUEST_CONTEXT_COOKIE)?.value))),
-    user
-      ? service.from('user_profiles').select('display_name, avatar_url').eq('id', user.id).maybeSingle().then((r) => r.data)
-      : Promise.resolve(null),
     getCoverage(service),
   ])
   const feed = await getFeed(service, ctx, {
@@ -44,9 +40,7 @@ export default async function WidgetHome() {
 
   const popular = feed.popular
   return (
-    <div className={`theme-civic min-h-dvh ${civicFontClasses}`}>
-      <CivicHeader signedIn={!!user} avatarUrl={profile?.avatar_url ?? null} name={profile?.display_name ?? null} />
-
+    <div className="theme-civic">
       <main className="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 pt-7 pb-12 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
