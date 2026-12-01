@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { WidgetItem } from '../ranking/score'
 import { resolveInterest, type ScheduleTask } from '../embeddings/interests'
 import { contextLabel, itemHref, statusLabel, typeLabel } from './display'
+import { readableTitle } from '../display/titles'
 import { impressionRows, insertImpressions, type ImpressionLog } from './impressions'
 import { getCoverage, type Coverage } from '../onboarding/data/coverage'
 import type { FeedContext, FeedItem, FeedResponse, FeedWidget, WidgetKind } from './types'
@@ -375,7 +376,8 @@ export async function getFeed(service: SupabaseClient, ctx: FeedContext, opts: G
         id: i.id,
         typeLabel: typeLabel(i.itemType),
         statusLabel: statusLabel(i.stage, i.itemType, i.jurisdictionLevel),
-        title: leg?.headline ?? i.title,
+        // AI headline first; else the official title with its boilerplate removed (sprint B4)
+        title: leg?.headline ?? readableTitle(i.title, i.itemType),
         label: i.label ?? contextLabel(i, now),
         personal: !!i.personal,
         href: itemHref({ legislationSlug: leg?.slug ?? null, url: i.url }),
