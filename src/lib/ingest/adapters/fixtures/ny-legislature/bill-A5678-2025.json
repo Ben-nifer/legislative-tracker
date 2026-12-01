@@ -1,0 +1,55 @@
+{
+  "success": true,
+  "message": "Data for bill A5678-2025",
+  "responseType": "bill",
+  "result": {
+    "basePrintNo": "A5678",
+    "session": 2025,
+    "printNo": "A5678A",
+    "billType": { "chamber": "ASSEMBLY", "desc": "Assembly", "resolution": false },
+    "title": "Relates to the maximum rent increase for rent stabilized units in a city having a population of one million or more",
+    "activeVersion": "A",
+    "year": 2025,
+    "publishedDateTime": "2025-02-03T14:20:07",
+    "substitutedBy": { "basePrintNo": "S1234", "session": 2025 },
+    "sponsor": {
+      "member": { "memberId": 2201, "shortName": "SIMON", "sessionYear": 2025, "fullName": "Jo Anne Simon", "districtCode": 52 },
+      "budget": false,
+      "rules": false
+    },
+    "summary": "Limits rent increases for rent stabilized housing accommodations in cities of one million or more.",
+    "signed": false,
+    "status": { "statusType": "SUBSTITUTED", "statusDesc": "Substituted", "actionDate": "2026-06-05", "committeeName": null, "billCalNo": null },
+    "milestones": {
+      "items": [
+        { "statusType": "IN_ASSEMBLY_COMM", "statusDesc": "In Assembly Committee", "actionDate": "2026-01-07", "committeeName": "HOUSING", "billCalNo": null },
+        { "statusType": "ASSEMBLY_FLOOR", "statusDesc": "Assembly Floor Calendar", "actionDate": "2026-04-21", "committeeName": null, "billCalNo": 455 }
+      ],
+      "size": 2
+    },
+    "programInfo": null,
+    "amendments": {
+      "items": {
+        "A": {
+          "basePrintNo": "A5678", "session": 2025, "basePrintNoStr": "A5678-2025", "printNo": "A5678A", "version": "A",
+          "publishDate": "2026-02-20",
+          "sameAs": { "items": [{ "basePrintNo": "S1234", "session": 2025, "printNo": "S1234A", "version": "A" }], "size": 1 },
+          "lawSection": "Rent Stabilization Law of 1969", "lawCode": "Amd §26-510, NYC Ad Cd", "actClause": "AN ACT to amend the administrative code of the city of New York, in relation to the maximum rent increase",
+          "coSponsors": { "items": [{ "memberId": 2202, "shortName": "MAMDANI", "sessionYear": 2025, "fullName": "Zohran Mamdani", "districtCode": 36 }], "size": 1 },
+          "multiSponsors": { "items": [{ "memberId": 2203, "shortName": "POWERS", "sessionYear": 2025, "fullName": "Keith Powers", "districtCode": 74 }], "size": 1 },
+          "uniBill": false, "stricken": false
+        }
+      },
+      "size": 1
+    },
+    "approvalMessage": null,
+    "actions": {
+      "items": [
+        { "billId": { "basePrintNo": "A5678", "session": 2025, "printNo": "A5678", "version": "" }, "date": "2025-02-03", "chamber": "ASSEMBLY", "sequenceNo": 1, "text": "REFERRED TO HOUSING" },
+        { "billId": { "basePrintNo": "A5678", "session": 2025, "printNo": "A5678A", "version": "A" }, "date": "2026-06-05", "chamber": "ASSEMBLY", "sequenceNo": 8, "text": "SUBSTITUTED BY S1234A" }
+      ],
+      "size": 2
+    },
+    "previousVersions": { "items": [], "size": 0 }
+  }
+}

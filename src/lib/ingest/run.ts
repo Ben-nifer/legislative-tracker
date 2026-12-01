@@ -280,7 +280,8 @@ export async function runIngest<Raw>(
 
   if (adapter.fullScan) result.removed = await pruneUnemitted(supabase, source.id, seenIds)
 
-  await supabase.from('sources').update({ last_synced_at: startedAt.toISOString() }).eq('id', source.id)
+  const watermark = adapter.nextWatermark ? adapter.nextWatermark() : startedAt
+  if (watermark) await supabase.from('sources').update({ last_synced_at: watermark.toISOString() }).eq('id', source.id)
 
   return result
 }

@@ -65,6 +65,10 @@ export interface SourceAdapter<Raw> {
   // true when every run emits the source's whole catalog: after a clean run,
   // items it no longer emits (now skipped or folded) are deleted
   fullScan?: boolean
+  // Called after a clean run. The adapter's own watermark: a Date to store as
+  // last_synced_at (e.g. where a budget-capped change feed stopped), or null to
+  // leave it unchanged (nothing was read). Without it the run's start time is stored.
+  nextWatermark?: () => Date | null
 }
 
 export interface IngestResult {

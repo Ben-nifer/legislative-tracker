@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createNycLegistarAdapter } from './adapters/nyc-legistar'
 import { createNycLocalProposalsAdapter } from './adapters/nyc-local-proposals'
+import { createNyLegislatureAdapter } from './adapters/ny-legislature'
 import { runIngest } from './run'
 import { resolveLandUseLocations } from './land-use-locations'
 import type { IngestResult, SourceAdapter } from './types'
@@ -15,6 +16,10 @@ type AdapterFactory = (supabase: SupabaseClient) => SourceAdapter<unknown>
 const DAILY: AdapterFactory[] = [
   (s) => createNycLegistarAdapter(s) as SourceAdapter<unknown>,
   (s) => createNycLocalProposalsAdapter(s) as SourceAdapter<unknown>,
+  // State (sprint 2026-12 A2): its source row ships disabled (migration 029) until
+  // NYSENATE_API_KEY is set and scripts/backfill-legislature.ts has run. Reads the
+  // update feed only, capped so the 300 s cron keeps room for the others.
+  (s) => createNyLegislatureAdapter(s, { mode: 'updates', maxRequests: 600, deadline: Date.now() + 90_000 }) as SourceAdapter<unknown>,
 ]
 
 async function runAll(supabase: SupabaseClient, factories: AdapterFactory[]): Promise<IngestResult[]> {
