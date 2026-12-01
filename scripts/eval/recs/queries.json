@@ -1,0 +1,853 @@
+{
+ "version": 1,
+ "source": "Government Expert brief §5 (docs/sprint-2026-12/gov-expert-brief.md): 57 queries B01–B57. X01–X10 = the rest of the live phrase cache (real query vectors), judged with the same rubric.",
+ "vectorKinds": {
+  "topic": "the chip's stored topic embedding (real)",
+  "phrase": "the cached query embedding of exactly this phrase (real)",
+  "paraphrase": "the cached real query vector of a close paraphrase (labelled in results)",
+  "proxy": "centroid of judged grade-2 (or grade-1) items + mean query offset; indicative only, similarities run ~0.15 high"
+ },
+ "queries": [
+  {
+   "id": "B01",
+   "n": 1,
+   "query": "Housing",
+   "type": "chip",
+   "topics": [
+    "housing",
+    "housing-rent"
+   ],
+   "vector": {
+    "kind": "topic",
+    "slug": "housing"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B02",
+   "n": 2,
+   "query": "rent stabilization",
+   "type": "typed",
+   "vector": {
+    "kind": "paraphrase",
+    "phrase": "rent control"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B03",
+   "n": 3,
+   "query": "tenant harassment",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B04",
+   "n": 4,
+   "query": "basement apartments",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B05",
+   "n": 5,
+   "query": "Harlem affordable housing",
+   "type": "place",
+   "vector": {
+    "kind": "paraphrase",
+    "phrase": "rent in harlem"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B06",
+   "n": 6,
+   "query": "Transportation",
+   "type": "chip",
+   "topics": [
+    "transportation"
+   ],
+   "vector": {
+    "kind": "topic",
+    "slug": "transportation"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B07",
+   "n": 7,
+   "query": "bus lanes",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "f9d8a768",
+     "e87c702e",
+     "d6eb0e7f"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B08",
+   "n": 8,
+   "query": "Park Slope bike lanes",
+   "type": "place",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "park slope bike lanes"
+   },
+   "noMatch": true,
+   "note": "No Park Slope-tagged item is about bike lanes yet; scored as a no-match query."
+  },
+  {
+   "id": "B09",
+   "n": 9,
+   "query": "e-bike batteries",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "e bike batteries"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B10",
+   "n": 10,
+   "query": "congestion pricing",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "congestion pricing"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B11",
+   "n": 11,
+   "query": "Staten Island ferry",
+   "type": "place",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "staten island ferry"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B12",
+   "n": 12,
+   "query": "parking placards",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "46cdf265",
+     "86971774",
+     "bc7dc23a"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B13",
+   "n": 13,
+   "query": "Public Safety",
+   "type": "chip",
+   "topics": [
+    "public-safety"
+   ],
+   "vector": {
+    "kind": "topic",
+    "slug": "public-safety"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B14",
+   "n": 14,
+   "query": "defund the police",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B15",
+   "n": 15,
+   "query": "subway crime",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B16",
+   "n": 16,
+   "query": "Rikers Island closure",
+   "type": "place",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B17",
+   "n": 17,
+   "query": "gun violence",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "b7634511",
+     "078d69ee",
+     "50235d95"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B18",
+   "n": 18,
+   "query": "rats",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "rats"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B19",
+   "n": 19,
+   "query": "composting",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "c8ec01fe",
+     "1540ebfc",
+     "323e12d3"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B20",
+   "n": 20,
+   "query": "Education",
+   "type": "chip",
+   "topics": [
+    "education"
+   ],
+   "vector": {
+    "kind": "topic",
+    "slug": "education"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B21",
+   "n": 21,
+   "query": "class size",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B22",
+   "n": 22,
+   "query": "school bus delays",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B23",
+   "n": 23,
+   "query": "Bronx asthma",
+   "type": "place",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B24",
+   "n": 24,
+   "query": "mental health crisis response",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "f199bc6b",
+     "c7eee19a"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B25",
+   "n": 25,
+   "query": "hospital closures",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B26",
+   "n": 26,
+   "query": "Immigration",
+   "type": "chip",
+   "topics": [
+    "immigration"
+   ],
+   "vector": {
+    "kind": "topic",
+    "slug": "immigration"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B27",
+   "n": 27,
+   "query": "sanctuary city",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "1faefb8e",
+     "4c730831"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B28",
+   "n": 28,
+   "query": "migrant shelters",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "1fdf0884",
+     "4a8996d4",
+     "d358c472"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B29",
+   "n": 29,
+   "query": "street vendor permits",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B30",
+   "n": 30,
+   "query": "Jackson Heights street vendors",
+   "type": "place",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B31",
+   "n": 31,
+   "query": "illegal smoke shops",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "5c672bf1",
+     "7750b26b"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B32",
+   "n": 32,
+   "query": "Local Law 97",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B33",
+   "n": 33,
+   "query": "flooding",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "1897cf9c",
+     "d5410086",
+     "544b126b"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B34",
+   "n": 34,
+   "query": "Gowanus canal cleanup",
+   "type": "place",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B35",
+   "n": 35,
+   "query": "dog runs",
+   "type": "typed",
+   "vector": {
+    "kind": "paraphrase",
+    "phrase": "dog parks"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B36",
+   "n": 36,
+   "query": "street trees",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "street trees"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B37",
+   "n": 37,
+   "query": "delivery worker pay",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B38",
+   "n": 38,
+   "query": "paid sick leave",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B39",
+   "n": 39,
+   "query": "Budget & Taxes",
+   "type": "chip",
+   "topics": [
+    "budget-finance",
+    "finance-budget"
+   ],
+   "vector": {
+    "kind": "topic",
+    "slug": "budget-finance"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B40",
+   "n": 40,
+   "query": "library budget cuts",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B41",
+   "n": 41,
+   "query": "property taxes",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B42",
+   "n": 42,
+   "query": "LGBTQ rights",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B43",
+   "n": 43,
+   "query": "facial recognition",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "30fa71c0",
+     "60636507",
+     "88d2110a"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B44",
+   "n": 44,
+   "query": "AI hiring tools",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "57a844b9"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B45",
+   "n": 45,
+   "query": "Animals",
+   "type": "chip",
+   "topics": [],
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "c89005ef",
+     "0266aec7",
+     "48fc1419"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B46",
+   "n": 46,
+   "query": "carriage horses",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "78754105",
+     "a620eb5e"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B47",
+   "n": 47,
+   "query": "helicopter noise",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": false,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B48",
+   "n": 48,
+   "query": "noise complaints",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": [
+     "8171c5f8",
+     "52caaf39",
+     "85f8d882"
+    ]
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B49",
+   "n": 49,
+   "query": "Seniors",
+   "type": "chip",
+   "topics": [
+    "seniors",
+    "senior-services"
+   ],
+   "vector": {
+    "kind": "topic",
+    "slug": "seniors"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "B50",
+   "n": 50,
+   "query": "high speed rail",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "high speed rail"
+   },
+   "noMatch": true
+  },
+  {
+   "id": "B51",
+   "n": 51,
+   "query": "student loan forgiveness",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": true,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B52",
+   "n": 52,
+   "query": "social security",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": true,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B53",
+   "n": 53,
+   "query": "TikTok ban",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": true,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B54",
+   "n": 54,
+   "query": "Medicare drug prices",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": true,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B55",
+   "n": 55,
+   "query": "farm bill",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": true,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B56",
+   "n": 56,
+   "query": "electoral college",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": true,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "B57",
+   "n": 57,
+   "query": "offshore drilling",
+   "type": "typed",
+   "vector": {
+    "kind": "proxy",
+    "ids": []
+   },
+   "noMatch": true,
+   "note": "Not evaluated: no stored query vector and no proxy built this sprint (see recs-eval-2026-12.md)."
+  },
+  {
+   "id": "X01",
+   "n": null,
+   "query": "bike lanes",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "bike lanes"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "X02",
+   "n": null,
+   "query": "parking",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "parking"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "X03",
+   "n": null,
+   "query": "subway improvements",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "subway improvements"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "X04",
+   "n": null,
+   "query": "trash containerization",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "trash containerization"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "X05",
+   "n": null,
+   "query": "ferry service hoboken",
+   "type": "typed",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "ferry service hoboken"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "X06",
+   "n": null,
+   "query": "brooklyn bike lanes",
+   "type": "place",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "brooklyn bike lanes"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "X07",
+   "n": null,
+   "query": "rent control in brooklyn",
+   "type": "place",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "rent control in brooklyn"
+   },
+   "noMatch": false
+  },
+  {
+   "id": "X08",
+   "n": null,
+   "query": "noise near gowanus canal",
+   "type": "place",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "noise near gowanus canal"
+   },
+   "noMatch": true,
+   "note": "No relevant item exists in the place-filtered candidate set (found while judging); scored as a no-match query."
+  },
+  {
+   "id": "X09",
+   "n": null,
+   "query": "dog parks in queens",
+   "type": "place",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "dog parks in queens"
+   },
+   "noMatch": true,
+   "note": "No relevant item exists in the place-filtered candidate set (found while judging); scored as a no-match query."
+  },
+  {
+   "id": "X10",
+   "n": null,
+   "query": "housing legislation in california",
+   "type": "place",
+   "vector": {
+    "kind": "phrase",
+    "phrase": "housing legislation in california"
+   },
+   "noMatch": true
+  }
+ ]
+}

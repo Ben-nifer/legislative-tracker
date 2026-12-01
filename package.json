@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "eval:recs": "tsx scripts/eval/recs/run.ts",
     "backfill:content": "tsx --env-file=.env.local scripts/backfill-content-items.ts",
     "backfill:neighborhood": "tsx --env-file=.env.local scripts/backfill-neighborhood.ts",
     "backfill:embeddings": "tsx --env-file=.env.local scripts/backfill-embeddings.ts",
