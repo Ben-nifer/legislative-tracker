@@ -22,15 +22,15 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <div className="mb-8 flex items-center gap-3">
-        <Scale size={28} className="text-nyc-orange" />
-        <h1 className="text-3xl font-black uppercase tracking-widest text-white">About</h1>
+        <Scale size={28} className="text-accent" />
+        <h1 className="text-3xl font-black uppercase tracking-widest text-ink">About</h1>
       </div>
 
-      <div className="space-y-8 text-nyc-muted-light">
+      <div className="space-y-8 text-muted">
 
         {/* Tagline + intro */}
         <section>
-          <p className="mb-4 text-lg font-semibold italic text-white">
+          <p className="mb-4 text-lg font-semibold italic text-ink">
             NYC&apos;s legislation, made for the rest of us.
           </p>
           <p className="mb-3">
@@ -47,7 +47,7 @@ export default function AboutPage() {
 
         {/* Why we built this */}
         <section>
-          <h2 className="mb-3 text-lg font-bold text-white">Why We Built This</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">Why We Built This</h2>
           <p className="mb-3">
             We&apos;ve sat in community board meetings and wondered: are the thirty people in this room
             really representative of the neighborhood? We&apos;ve also seen a bill go viral on Twitter and
@@ -70,8 +70,8 @@ export default function AboutPage() {
 
         {/* Who we are */}
         <section>
-          <h2 className="mb-5 text-lg font-bold text-white">Who We Are</h2>
-          <div className="relative mb-6 w-full overflow-hidden rounded border border-nyc-border/30" style={{ aspectRatio: '16/9' }}>
+          <h2 className="mb-5 text-lg font-bold text-ink">Who We Are</h2>
+          <div className="relative mb-6 w-full overflow-hidden rounded border border-line" style={{ aspectRatio: '16/9' }}>
             <Image
               src="/about/IMG_8587.JPG"
               alt="Ben Listman and Yosef Kessler"
@@ -82,7 +82,7 @@ export default function AboutPage() {
           <div className="space-y-4">
             {FOUNDERS.map((founder) => (
               <div key={founder.name}>
-                <p className="font-bold text-white">{founder.name}</p>
+                <p className="font-bold text-ink">{founder.name}</p>
                 <p className="mt-1">{founder.bio}</p>
               </div>
             ))}
@@ -95,18 +95,18 @@ export default function AboutPage() {
 
         {/* Get involved */}
         <section>
-          <h2 className="mb-3 text-lg font-bold text-white">Get Involved</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">Get Involved</h2>
           <p>
             This is a living project, and we&apos;d love your help making it better. Whether you&apos;ve
             spotted a bug, have an idea for a feature, want to collaborate, or just want to say hi,
             our inboxes are open.
           </p>
           <p className="mt-2">
-            <a href="mailto:yokessler@gmail.com" className="text-nyc-orange hover:underline transition-colors">
+            <a href="mailto:yokessler@gmail.com" className="text-accent underline underline-offset-2 hover:text-accent-hover">
               yokessler@gmail.com
             </a>
             {' · '}
-            <a href="mailto:benjaminlistman@gmail.com" className="text-nyc-orange hover:underline transition-colors">
+            <a href="mailto:benjaminlistman@gmail.com" className="text-accent underline underline-offset-2 hover:text-accent-hover">
               benjaminlistman@gmail.com
             </a>
           </p>
@@ -114,14 +114,14 @@ export default function AboutPage() {
 
         {/* Data */}
         <section>
-          <h2 className="mb-3 text-lg font-bold text-white">Data</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">Data</h2>
           <p>
             Legislative data is sourced from the{' '}
             <a
               href="https://legistar.council.nyc.gov"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-nyc-orange transition-colors hover:underline"
+              className="text-accent underline underline-offset-2 hover:text-accent-hover"
             >
               NYC Council Legistar API
             </a>
@@ -132,14 +132,14 @@ export default function AboutPage() {
 
         {/* Open source */}
         <section>
-          <h2 className="mb-3 text-lg font-bold text-white">Open source</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">Open source</h2>
           <p>
             This project is open source. View the code, report issues, or contribute on{' '}
             <a
               href="https://github.com/Ben-nifer/legislative-tracker"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-nyc-orange transition-colors hover:underline"
+              className="inline-flex items-center gap-1 text-accent underline underline-offset-2 hover:text-accent-hover"
             >
               <Github size={14} />
               GitHub
@@ -149,10 +149,10 @@ export default function AboutPage() {
         </section>
       </div>
 
-      <div className="mt-12 border-t border-nyc-border/30 pt-6">
+      <div className="mt-12 border-t border-line pt-6">
         <Link
           href="/"
-          className="text-sm text-nyc-muted-light transition-colors hover:text-white"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:text-accent-hover"
         >
           &larr; Back to home
         </Link>

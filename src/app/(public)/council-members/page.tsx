@@ -42,7 +42,7 @@ const SORT_TABS: { key: SortKey; label: string }[] = [
 
 function MemberCard({ m, stats, sort, rank }: { m: Member; stats?: MemberStats; sort: SortKey; rank: number }) {
   return (
-    <li className="relative flex items-start gap-3 rounded-card border border-line bg-surface p-4 transition-shadow hover:border-line-strong hover:shadow-card">
+    <li className="relative flex min-w-0 items-start gap-3 rounded-card border border-line bg-surface p-4 transition-shadow hover:border-line-strong hover:shadow-card">
       <MemberAvatar name={m.full_name} photoUrl={m.photo_url} size="sm" />
       <div className="min-w-0 flex-1">
         <h2 className="m-0 truncate text-body font-semibold text-ink">
