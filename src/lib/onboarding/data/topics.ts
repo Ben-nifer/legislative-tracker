@@ -17,7 +17,10 @@ let cached: { at: number; chips: TopicChip[] } | null = null
 export async function getTopicChips(supabase: SupabaseClient): Promise<TopicChip[]> {
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.chips
 
-  const { data: topics, error } = await supabase.from('topics').select('id, slug, name')
+  const { data: topics, error } = await supabase
+    .from('topics')
+    .select('id, slug, name')
+    .eq('hidden', false) // migration 031: hidden topics are rankable but never offered as chips
   if (error) throw new Error(`topics read failed: ${error.message}`)
 
   const counts = await Promise.all(

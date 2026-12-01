@@ -14,24 +14,34 @@ import { syncDotCapitalProjects } from '@/lib/dot-projects/sync'
 import { generateProposalSummary } from '@/lib/ai/summarize-proposal'
 
 // Predefined topics for NYC Council legislation
+// Final topic list (migration 031, Government Expert brief 2026-12 §4). Keep in sync with
+// 031 so "seed topics" never re-creates the merged duplicates. The hidden
+// "Street Names & Honors" topic is created by 031 only; it isn't offered as a chip.
 const PREDEFINED_TOPICS = [
-  { name: 'Housing & Rent', slug: 'housing-rent' },
-  { name: 'Transportation', slug: 'transportation' },
-  { name: 'Public Safety', slug: 'public-safety' },
-  { name: 'Environment', slug: 'environment' },
-  { name: 'Education', slug: 'education' },
-  { name: 'Health', slug: 'health' },
+  { name: 'Animals', slug: 'animals' },
+  { name: 'Arts & Culture', slug: 'cultural-affairs' },
+  { name: 'Budget & Taxes', slug: 'budget-finance' },
+  { name: 'Civil Rights', slug: 'civil-rights-equity' },
+  { name: 'Climate & Environment', slug: 'environment' },
+  { name: 'Consumer Protection', slug: 'consumer-protection' },
+  { name: 'Criminal Justice', slug: 'criminal-justice' },
   { name: 'Economic Development', slug: 'economic-development' },
+  { name: 'Education', slug: 'education' },
+  { name: 'Government & Elections', slug: 'government-operations' },
+  { name: 'Health', slug: 'health' },
+  { name: 'Housing', slug: 'housing' },
   { name: 'Immigration', slug: 'immigration' },
+  { name: 'Labor & Workers', slug: 'labor-workers-rights' },
   { name: 'Land Use & Zoning', slug: 'land-use-zoning' },
-  { name: 'Budget & Finance', slug: 'budget-finance' },
-  { name: 'Civil Rights & Equity', slug: 'civil-rights-equity' },
   { name: 'Parks & Recreation', slug: 'parks-recreation' },
-  { name: 'Technology', slug: 'technology' },
-  { name: 'Small Business', slug: 'small-business' },
-  { name: 'Youth & Families', slug: 'youth-families' },
+  { name: 'Public Safety', slug: 'public-safety' },
+  { name: 'Sanitation', slug: 'sanitation' },
   { name: 'Seniors', slug: 'seniors' },
-  { name: 'Labor & Workers\' Rights', slug: 'labor-workers-rights' },
+  { name: 'Small Business', slug: 'small-business' },
+  { name: 'Social Services', slug: 'social-services' },
+  { name: 'Technology & Privacy', slug: 'technology' },
+  { name: 'Transportation', slug: 'transportation' },
+  { name: 'Youth & Families', slug: 'youth-families' },
 ]
 
 async function assertAdmin() {
