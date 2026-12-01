@@ -18,6 +18,47 @@ describe('card labels', () => {
     expect(statusLabel(null, 'bill')).toBe('Update')
   })
 
+  it('says Adopted for resolutions and Enacted only for NYC bills (brief §1.6)', () => {
+    expect(statusLabel('enacted', 'resolution')).toBe('Adopted')
+    expect(statusLabel('enacted', 'resolution', 'state')).toBe('Adopted')
+    expect(statusLabel('enacted', 'bill')).toBe('Enacted')
+    expect(statusLabel('enacted', 'bill', 'neighborhood')).toBe('Enacted')
+    expect(statusLabel('enacted', 'bill', 'state')).toBe('Became law')
+    expect(statusLabel('enacted', 'bill', 'federal')).toBe('Became law')
+  })
+
+  it('names the next step by level: Mayor, Governor or President', () => {
+    expect(statusLabel('passed_chamber', 'bill')).toBe('Awaiting the Mayor')
+    expect(statusLabel('passed_chamber', 'bill', 'state')).toBe('Passed a full vote')
+    expect(statusLabel('passed_chamber', 'bill', 'state', { chambersPassed: ['senate'] })).toBe('Passed the Senate')
+    expect(statusLabel('passed_chamber', 'bill', 'state', { chambersPassed: ['assembly'] })).toBe('Passed the Assembly')
+    expect(statusLabel('passed_chamber', 'bill', 'state', { chambersPassed: ['senate', 'assembly'] })).toBe('Passed both houses')
+    expect(statusLabel('passed_chamber', 'bill', 'state', { chambersPassed: ['senate', 'assembly'], atExecutive: true })).toBe('Awaiting the Governor')
+    expect(statusLabel('passed_chamber', 'bill', 'federal', { chambersPassed: ['house'] })).toBe('Passed the House')
+    expect(statusLabel('passed_chamber', 'bill', 'federal', { chambersPassed: ['house', 'senate'] })).toBe('Passed Congress')
+    expect(statusLabel('passed_chamber', 'bill', 'federal', { atExecutive: true })).toBe('Awaiting the President')
+    for (const level of ['state', 'federal']) {
+      for (const stage of ['introduced', 'in_committee', 'hearing_scheduled', 'passed_committee', 'passed_chamber', 'enacted', 'vetoed', 'dead']) {
+        expect(statusLabel(stage, 'bill', level)).not.toMatch(/Mayor|Council/)
+      }
+    }
+  })
+
+  it('words scheduled committee action by level', () => {
+    expect(statusLabel('hearing_scheduled', 'bill')).toBe('Hearing scheduled')
+    expect(statusLabel('hearing_scheduled', 'bill', 'state')).toBe('Committee vote scheduled')
+    expect(statusLabel('hearing_scheduled', 'bill', 'federal')).toBe('Committee meeting scheduled')
+    expect(statusLabel('dead', 'bill', 'federal')).toBe('Closed')
+  })
+
+  it('says which body passed it in the context label', () => {
+    const passed = (jurisdictionLevel: string) => ({ itemType: 'bill', stage: 'passed_chamber', nextEventAt: null, jurisdictionLevel })
+    expect(contextLabel(passed('city'), NOW)).toBe('Passed the Council')
+    expect(contextLabel(passed('state'), NOW, { chambersPassed: ['senate', 'assembly'] })).toBe('Passed both houses')
+    expect(contextLabel(passed('federal'), NOW, { chambersPassed: ['house', 'senate'] })).toBe('Passed Congress')
+    expect(contextLabel(passed('federal'), NOW)).toBe('Passed a full vote')
+  })
+
   it('labels upcoming hearings by New York day', () => {
     const item = (nextEventAt: string | null, stage: string | null = 'hearing_scheduled') => ({ itemType: 'bill', stage, nextEventAt })
     expect(contextLabel(item('2026-11-19T22:00:00Z'), NOW)).toBe('Hearing today')

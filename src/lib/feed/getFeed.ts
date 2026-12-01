@@ -41,6 +41,7 @@ interface ListItemRow {
   legislation_id: string | null
   next_event_at: string | null
   last_activity_at: string
+  jurisdiction_level: string | null
 }
 
 type RawItem = {
@@ -51,13 +52,14 @@ type RawItem = {
   url: string
   legislationId: string | null
   nextEventAt: string | null
+  jurisdictionLevel: string | null // stage labels depend on the level (display.ts)
   label?: string | null
   personal?: boolean
   score?: number // shared widgets only; Tracked and Friend activity aren't scored
   signals?: WidgetItem['signals']
 }
 
-const LIST_COLUMNS = 'id, title, item_type, stage, url, legislation_id, next_event_at, last_activity_at'
+const LIST_COLUMNS = 'id, title, item_type, stage, url, legislation_id, next_event_at, last_activity_at, jurisdiction_level'
 
 const fromListRow = (r: ListItemRow): RawItem => ({
   id: r.id,
@@ -67,6 +69,7 @@ const fromListRow = (r: ListItemRow): RawItem => ({
   url: r.url,
   legislationId: r.legislation_id,
   nextEventAt: r.next_event_at,
+  jurisdictionLevel: r.jurisdiction_level,
 })
 
 const fromWidgetItem = (i: WidgetItem): RawItem => ({
@@ -77,6 +80,7 @@ const fromWidgetItem = (i: WidgetItem): RawItem => ({
   url: i.url,
   legislationId: i.legislationId,
   nextEventAt: i.nextEventAt,
+  jurisdictionLevel: i.jurisdictionLevel ?? null,
   score: i.score,
   signals: i.signals,
 })
@@ -350,7 +354,7 @@ export async function getFeed(service: SupabaseClient, ctx: FeedContext, opts: G
       return {
         id: i.id,
         typeLabel: typeLabel(i.itemType),
-        statusLabel: statusLabel(i.stage, i.itemType),
+        statusLabel: statusLabel(i.stage, i.itemType, i.jurisdictionLevel),
         title: leg?.headline ?? i.title,
         label: i.label ?? contextLabel(i, now),
         personal: !!i.personal,
