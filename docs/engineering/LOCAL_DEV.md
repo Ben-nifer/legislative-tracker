@@ -33,7 +33,9 @@ The harness uses the host `psql` when it can reach the port, else `docker exec` 
 | `bash scripts/dev/local-db.sh psql` | psql on the local DB. |
 | `bash scripts/dev/with-local-env.sh <cmd…>` | Runs any command with the local env (vars already set win). |
 
-Fresh stack from zero: `npm run db:reset && npm run db:seed && npm run rank:local`.
+Fresh stack from zero: `npm run db:reset && npm run db:seed && npm run rank:local`. `reset` applies every migration
+in `supabase/migrations/`, including 030 (retrieval v3, `ranking_config` v3 active) and 031 (final topic list); the seed
+holds the pre-031 topics, so `db:seed` re-applies the data migrations listed in `SEED_REAPPLY` (031) after loading.
 
 **Shared stack etiquette:** when several agents/people use one stack, don't `reset` without telling them. Use `db:verify` for your own migrations; it rolls back.
 
@@ -66,6 +68,13 @@ Checked against the seed: `/`, `/welcome`, `/legislation/<slug>`, `/section/topi
 What doesn't work locally: anything that calls Voyage, Anthropic, Legistar, Geoclient or Upstash
 (no keys; the network only reaches package registries and GitHub). Typed interests resolve only for the
 20 cached phrases (e.g. "rats", "street trees", "park slope bike lanes"); a new phrase needs Voyage.
+
+### Recommendations eval and smoke tests
+
+| Command | What |
+|---|---|
+| `npm run eval:recs` | Offline retrieval eval on the seeded data (`docs/engineering/recs-eval-2026-12.md`); `-- --pool`, `-- --sweep`, `-- --parity` |
+| `bash scripts/dev/with-local-env.sh tsx scripts/dev/smoke-interests.ts ["phrase" …]` | Ranks cached typed phrases on demand through `resolveInterest` (no Voyage) and prints the top items + timing |
 
 ## 5. E2E / screenshots
 

@@ -18,6 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 MIGRATIONS_DIR="$ROOT/supabase/migrations"
 SEED_DIR="$ROOT/supabase/seed"
 DRIFT_SQL="$ROOT/scripts/dev/drift.sql"
+# Data migrations newer than the seed's live slice (2026-12-01): re-applied after every seed
+SEED_REAPPLY="031_topic_list_2026_12.sql"
 
 LOCAL_DB_URL="${LOCAL_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 LOCAL_DB_CONTAINER="${LOCAL_DB_CONTAINER:-supabase_db_sbstack}"
@@ -144,6 +146,13 @@ cmd_seed() {
       *) run_psql supabase_admin --single-transaction < "$f" >/dev/null ;;
     esac
     printf '  ✓ %s\n' "$(basename "$f")"
+  done
+  # The seed is a live slice taken before these data migrations; re-apply them (they're re-runnable)
+  for f in $SEED_REAPPLY; do
+    if [ -f "$MIGRATIONS_DIR/$f" ]; then
+      migration_sql "$MIGRATIONS_DIR/$f" | run_psql postgres --single-transaction >/dev/null
+      printf '  ✓ re-applied %s\n' "$f"
+    fi
   done
   run_psql postgres -c "notify pgrst, 'reload schema'" >/dev/null
   echo "▸ Seeded. Next: npm run rank:local (fills item_importance + widget_cache)"
