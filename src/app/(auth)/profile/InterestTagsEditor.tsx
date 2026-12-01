@@ -98,7 +98,7 @@ export default function InterestTagsEditor({
     <div className="space-y-5">
       {/* Predefined tags */}
       <div>
-        <p className="mb-2 text-xs text-slate-500">Select interests</p>
+        <p className="mb-2 text-xs text-muted">Select interests</p>
         <div className="flex flex-wrap gap-2">
           {predefinedTags.map((tag) => {
             const isSelected = selectedIds.has(tag.id)
@@ -111,8 +111,8 @@ export default function InterestTagsEditor({
                 className={[
                   'rounded-full border px-3 py-1 text-sm font-medium transition-colors',
                   isSelected
-                    ? 'border-indigo-500/60 bg-indigo-500/20 text-indigo-300'
-                    : 'border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-300',
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-line text-muted hover:border-line-strong hover:text-ink',
                   isLoading ? 'opacity-50' : '',
                   pending && pending !== tag.id ? 'opacity-40 cursor-not-allowed' : '',
                 ].join(' ')}
@@ -127,18 +127,18 @@ export default function InterestTagsEditor({
       {/* Custom tags */}
       {customTags.length > 0 && (
         <div>
-          <p className="mb-2 text-xs text-slate-500">Your custom tags</p>
+          <p className="mb-2 text-xs text-muted">Your custom tags</p>
           <div className="flex flex-wrap gap-2">
             {customTags.map((tag) => (
               <span
                 key={tag.id}
-                className="flex items-center gap-1.5 rounded-full border border-purple-500/40 bg-purple-500/10 pl-3 pr-2 py-1 text-sm text-purple-300"
+                className="flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft pl-3 pr-2 py-1 text-sm text-accent"
               >
                 {tag.name}
                 <button
                   onClick={() => handleRemoveCustom(tag)}
                   disabled={!!pending}
-                  className="rounded-full p-0.5 hover:bg-purple-500/30 transition-colors disabled:opacity-50"
+                  className="rounded-full p-0.5 hover:bg-accent-soft-hover transition-colors disabled:opacity-50"
                   title="Remove tag"
                 >
                   <X size={12} />
@@ -158,12 +158,12 @@ export default function InterestTagsEditor({
           onChange={(e) => setNewTag(e.target.value)}
           placeholder="Add a custom tag…"
           maxLength={30}
-          className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors"
+          className="flex-1 rounded-tile border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent transition-colors"
         />
         <button
           type="submit"
           disabled={!newTag.trim() || !!pending}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-300 transition-colors hover:border-slate-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-1.5 rounded-tile border border-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={14} />
           {pending === 'new' ? 'Adding…' : 'Add'}
@@ -171,7 +171,7 @@ export default function InterestTagsEditor({
       </form>
 
       {error && (
-        <p className="text-xs text-red-400">{error}</p>
+        <p className="text-xs text-danger">{error}</p>
       )}
     </div>
   )

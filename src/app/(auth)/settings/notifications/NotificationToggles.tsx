@@ -29,13 +29,13 @@ function Toggle({
       aria-label={label}
       className={[
         'relative h-6 w-11 shrink-0 rounded-full border-2 transition-colors duration-200',
-        enabled ? 'border-indigo-500 bg-indigo-500' : 'border-slate-600 bg-slate-700',
+        enabled ? 'border-accent bg-accent' : 'border-line-strong bg-pill',
         pending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
       ].join(' ')}
     >
       <span
         className={[
-          'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200',
+          'absolute top-0.5 h-4 w-4 rounded-full bg-surface shadow transition-transform duration-200',
           enabled ? 'left-[18px]' : 'left-0.5',
         ].join(' ')}
       />
@@ -89,8 +89,8 @@ export default function NotificationToggles({ initialPrefs }: { initialPrefs: Pr
       {rows.map((row) => (
         <div key={row.key} className="flex items-start justify-between gap-6 p-5">
           <div>
-            <p className="font-medium text-nyc-blue">{row.label}</p>
-            <p className="mt-1 text-sm text-nyc-muted">{row.description}</p>
+            <p className="font-medium text-ink">{row.label}</p>
+            <p className="mt-1 text-sm text-muted">{row.description}</p>
           </div>
           <Toggle
             enabled={prefs[row.key]}
@@ -100,7 +100,7 @@ export default function NotificationToggles({ initialPrefs }: { initialPrefs: Pr
           />
         </div>
       ))}
-      {error && <p className="px-5 pb-4 text-xs text-red-400">{error}</p>}
+      {error && <p className="px-5 pb-4 text-xs text-danger">{error}</p>}
     </>
   )
 }

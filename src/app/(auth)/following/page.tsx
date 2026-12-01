@@ -1,26 +1,22 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { Users, Tag, FileText, ArrowRight, UserRound, Bell, CalendarDays } from 'lucide-react'
 import { format } from 'date-fns'
 import LegislationCard, { type LegislationCardData } from '@/components/legislation/LegislationCard'
+import { Avatar } from '@/components/ui/Avatar'
+import { Badge, StatusPill } from '@/components/ui/Badge'
+import { ButtonLink } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { PageHeader, PageShell } from '@/components/ui/PageShell'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { readableTitle } from '@/lib/display/titles'
 
 export const metadata = {
-  title: 'Following | NYC Legislative Tracker',
+  title: 'Watchlist | NYC Legislative Tracker',
 }
 
 export const revalidate = 0
-
-function getStatusStyle(status: string) {
-  const s = status.toLowerCase()
-  if (s.includes('enact') || s.includes('adopt') || s.includes('pass'))
-    return 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-  if (s.includes('veto') || s.includes('fail') || s.includes('withdrawn'))
-    return 'bg-red-50 text-red-700 border border-red-200'
-  if (s.includes('hearing'))
-    return 'bg-blue-50 text-nyc-blue border border-blue-200'
-  return 'bg-orange-50 text-orange-700 border border-orange-200'
-}
 
 export default async function FollowingPage() {
   const supabase = await createServerSupabaseClient()
@@ -174,275 +170,166 @@ export default async function FollowingPage() {
       .slice(0, 20)
   }
 
+  const list = 'm-0 flex list-none flex-col divide-y divide-divider overflow-hidden rounded-card border border-line bg-surface p-0'
+  const tile = 'flex min-h-11 items-center gap-3 rounded-card border border-line bg-surface p-4 text-ink no-underline transition-shadow hover:border-line-strong hover:shadow-card'
+
   return (
-    <main className="min-h-screen bg-nyc-bg">
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-10">
+    <PageShell width="default" className="gap-8">
+      <PageHeader
+        title="Watchlist"
+        description="Bills, people, council members and topics you follow, with what’s coming up next."
+        actions={<ButtonLink href="/followers" variant="secondary" size="sm">Your followers</ButtonLink>}
+      />
 
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white">Following</h1>
-          <Link href="/followers" className="text-sm text-nyc-orange hover:underline">
-            View followers
-          </Link>
-        </div>
-
-        {/* ── Upcoming ──────────────────────────────────────────────── */}
-        <section>
-          <div className="mb-4 flex items-center gap-2">
-            <CalendarDays size={16} className="text-blue-400" />
-            <h2 className="font-semibold text-white">Upcoming</h2>
-          </div>
-
-          {sortedDates.length === 0 ? (
-            <div className="rounded border border-dashed border-nyc-border/40 p-8 text-center">
-              <p className="text-sm text-nyc-muted-light">No upcoming hearings or votes for bills you follow.</p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {sortedDates.map((dateKey) => {
-                const events = eventsByDate.get(dateKey)!
-                return (
-                  <div key={dateKey}>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-widest text-nyc-muted-light">
-                      {format(new Date(dateKey + 'T12:00:00'), 'EEEE, MMMM d')}
-                    </p>
-                    <div className="space-y-2">
-                      {events.map((ev) => {
-                        const isVote = ev.event_type?.toLowerCase().includes('vote')
-                        return (
-                          <div
-                            key={ev.id}
-                            className="flex items-start gap-3 rounded border border-nyc-border bg-nyc-card p-4"
-                          >
-                            <span className={[
-                              'mt-0.5 shrink-0 rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide',
-                              isVote
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-blue-50 text-nyc-blue border border-blue-200',
-                            ].join(' ')}>
-                              {ev.event_type ?? 'Hearing'}
-                            </span>
-                            <div className="min-w-0">
-                              {ev.legislation ? (
-                                <Link
-                                  href={`/legislation/${ev.legislation.slug}`}
-                                  className="text-sm font-medium text-nyc-blue hover:text-nyc-orange hover:underline transition-colors"
-                                >
-                                  <span className="font-mono text-xs text-nyc-muted mr-1.5">
-                                    {ev.legislation.file_number}
-                                  </span>
-                                  {ev.legislation.short_summary ?? ev.legislation.title}
-                                </Link>
-                              ) : null}
-                              <div className="mt-1 flex flex-wrap gap-2 text-xs text-nyc-muted">
-                                <span>{format(new Date(ev.event_date), 'h:mm a')}</span>
-                                {ev.location && <span>· {ev.location}</span>}
-                              </div>
-                            </div>
+      <section aria-labelledby="upcoming-heading" className="flex flex-col gap-3">
+        <SectionHeader id="upcoming-heading" kind="Calendar" title="Coming up" />
+        {sortedDates.length === 0 ? (
+          <Card variant="dashed" className="text-small text-muted">No upcoming hearings or votes for bills you follow.</Card>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {sortedDates.map((dateKey) => {
+              const events = eventsByDate.get(dateKey)!
+              return (
+                <div key={dateKey} className="flex flex-col gap-2">
+                  <h3 className="m-0 text-overline font-bold uppercase text-muted">{format(new Date(dateKey + 'T12:00:00'), 'EEEE, MMMM d')}</h3>
+                  <ul className={list}>
+                    {events.map((ev) => {
+                      const isVote = ev.event_type?.toLowerCase().includes('vote')
+                      return (
+                        <li key={ev.id} className="flex items-start gap-3 px-4 py-3">
+                          <Badge tone={isVote ? 'warning' : 'info'} className="mt-0.5">{ev.event_type ?? 'Hearing'}</Badge>
+                          <div className="min-w-0">
+                            {ev.legislation && (
+                              <Link href={`/legislation/${ev.legislation.slug}`} className="text-body font-semibold text-ink no-underline hover:text-accent">
+                                <span className="mr-1.5 font-mono text-caption text-muted">{ev.legislation.file_number}</span>
+                                {ev.legislation.short_summary ?? readableTitle(ev.legislation.title)}
+                              </Link>
+                            )}
+                            <p className="m-0 mt-1 text-small text-muted">
+                              {format(new Date(ev.event_date), 'h:mm a')}
+                              {ev.location && ` · ${ev.location}`}
+                            </p>
                           </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* ── Followed Users ─────────────────────────────────────────── */}
-        <section>
-          <div className="mb-4 flex items-center gap-2">
-            <UserRound size={16} className="text-nyc-orange" />
-            <h2 className="font-semibold text-white">
-              Users
-              {followedUsers.length > 0 && (
-                <span className="ml-2 rounded-full border border-nyc-border/40 bg-white/10 px-2 py-0.5 text-xs text-white">
-                  {followedUsers.length}
-                </span>
-              )}
-            </h2>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )
+            })}
           </div>
+        )}
+      </section>
 
-          {followedUsers.length === 0 ? (
-            <div className="rounded border border-dashed border-nyc-border/40 p-8 text-center">
-              <p className="text-sm text-nyc-muted-light">You&apos;re not following any users yet.</p>
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {followedUsers.map((u) => (
-                <Link
-                  key={u.id}
-                  href={`/users/${u.username}`}
-                  className="flex items-center gap-3 rounded border border-nyc-border bg-nyc-card p-4 transition-colors hover:border-nyc-border-light hover:bg-nyc-card-hover"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-nyc-orange/10 text-sm font-bold text-nyc-orange">
-                    {u.display_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-nyc-blue">{u.display_name}</p>
-                    <p className="truncate text-xs text-nyc-muted">@{u.username}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* ── Followed Council Members ──────────────────────────────── */}
-        <section>
-          <div className="mb-4 flex items-center gap-2">
-            <Users size={16} className="text-nyc-blue" />
-            <h2 className="font-semibold text-white">
-              Council Members
-              {followedLegislators.length > 0 && (
-                <span className="ml-2 rounded-full border border-nyc-border/40 bg-white/10 px-2 py-0.5 text-xs text-white">
-                  {followedLegislators.length}
-                </span>
-              )}
-            </h2>
+      <section aria-labelledby="bills-heading" className="flex flex-col gap-3">
+        <SectionHeader id="bills-heading" kind="Your list" title="Bills you follow" count={followedLegislation.length || undefined} />
+        {followedLegislation.length === 0 ? (
+          <EmptyState title="You aren’t following any bills yet" body="Open a bill and tap Follow to hear about its hearings and votes." action={<ButtonLink href="/legislation" variant="secondary" size="sm">Find bills</ButtonLink>} />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {followedLegislation.map((leg) => (
+              <LegislationCard key={leg.id} legislation={leg} initialFollowing={true} />
+            ))}
           </div>
+        )}
+      </section>
 
-          {followedLegislators.length === 0 ? (
-            <div className="rounded border border-dashed border-nyc-border/40 p-8 text-center">
-              <p className="text-sm text-nyc-muted-light">You&apos;re not following any council members yet.</p>
-              <Link href="/council-members" className="mt-2 inline-flex items-center gap-1 text-sm text-nyc-orange hover:underline">
-                Browse council members <ArrowRight size={13} />
-              </Link>
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {followedLegislators.map((m) => (
-                <Link
-                  key={m.id}
-                  href={`/council-members/${m.slug}`}
-                  className="flex items-center gap-3 rounded border border-nyc-border bg-nyc-card p-4 transition-colors hover:border-nyc-border-light hover:bg-nyc-card-hover"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-nyc-blue/10 text-sm font-bold text-nyc-blue">
-                    {m.full_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-nyc-blue">{m.full_name}</p>
-                    <p className="text-xs text-nyc-muted">
-                      {m.district ? `District ${m.district}` : ''}
+      <section aria-labelledby="members-heading" className="flex flex-col gap-3">
+        <SectionHeader id="members-heading" kind="Your list" title="Council members" count={followedLegislators.length || undefined} />
+        {followedLegislators.length === 0 ? (
+          <Card variant="dashed" className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-small text-muted">You’re not following any council members yet.</span>
+            <ButtonLink href="/council-members" variant="secondary" size="sm">Browse council members</ButtonLink>
+          </Card>
+        ) : (
+          <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {followedLegislators.map((m) => (
+              <li key={m.id}>
+                <Link href={`/council-members/${m.slug}`} className={tile}>
+                  <Avatar name={m.full_name} size="md" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-body font-semibold">{m.full_name}</span>
+                    <span className="block text-small text-muted">
+                      {m.district ? `Council District ${m.district}` : ''}
                       {m.district && m.borough ? ' · ' : ''}
                       {m.borough ?? ''}
-                    </p>
-                  </div>
+                    </span>
+                  </span>
                 </Link>
-              ))}
-            </div>
-          )}
-        </section>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-        {/* ── Followed Topics ───────────────────────────────────────── */}
-        <section>
-          <div className="mb-4 flex items-center gap-2">
-            <Tag size={16} className="text-nyc-orange" />
-            <h2 className="font-semibold text-white">
-              Topics
-              {followedTopics.length > 0 && (
-                <span className="ml-2 rounded-full border border-nyc-border/40 bg-white/10 px-2 py-0.5 text-xs text-white">
-                  {followedTopics.length}
-                </span>
-              )}
-            </h2>
-          </div>
-
-          {followedTopics.length === 0 ? (
-            <div className="rounded border border-dashed border-nyc-border/40 p-8 text-center">
-              <p className="text-sm text-nyc-muted-light">You&apos;re not following any topics yet.</p>
-              <Link href="/legislation" className="mt-2 inline-flex items-center gap-1 text-sm text-nyc-orange hover:underline">
-                Browse legislation to find topics <ArrowRight size={13} />
-              </Link>
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {followedTopics.map((t) => (
+      <section aria-labelledby="topics-heading" className="flex flex-col gap-3">
+        <SectionHeader id="topics-heading" kind="Your list" title="Topics" count={followedTopics.length || undefined} />
+        {followedTopics.length === 0 ? (
+          <Card variant="dashed" className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-small text-muted">You’re not following any topics yet. Follow one from any bill page.</span>
+            <ButtonLink href="/legislation" variant="secondary" size="sm">Search legislation</ButtonLink>
+          </Card>
+        ) : (
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {followedTopics.map((t) => (
+              <li key={t.id}>
                 <Link
-                  key={t.id}
                   href={`/legislation?topic=${t.slug}`}
-                  className="rounded-full border border-nyc-orange/30 bg-nyc-orange/10 px-3 py-1 text-sm text-nyc-orange transition-colors hover:border-nyc-orange/60 hover:bg-nyc-orange/20"
+                  className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-accent bg-accent-soft px-4 text-small font-semibold text-accent no-underline hover:bg-accent-soft-hover md:min-h-9"
                 >
                   {t.name}
                 </Link>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* ── Bills You Follow ─────────────────────────────────────── */}
-        <section>
-          <div className="mb-4 flex items-center gap-2">
-            <Bell size={16} className="text-emerald-500" />
-            <h2 className="font-semibold text-white">
-              Bills You Follow
-              {followedLegislation.length > 0 && (
-                <span className="ml-2 rounded-full border border-nyc-border/40 bg-white/10 px-2 py-0.5 text-xs text-white">
-                  {followedLegislation.length}
-                </span>
-              )}
-            </h2>
-          </div>
-
-          {followedLegislation.length === 0 ? (
-            <div className="rounded border border-dashed border-nyc-border/40 p-8 text-center">
-              <p className="text-sm text-nyc-muted-light">You aren&apos;t following any bills yet.</p>
-              <Link href="/legislation" className="mt-2 inline-flex items-center gap-1 text-sm text-nyc-orange hover:underline">
-                Browse legislation to find bills to follow <ArrowRight size={13} />
-              </Link>
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {followedLegislation.map((leg) => (
-                <LegislationCard
-                  key={leg.id}
-                  legislation={leg}
-                  initialFollowing={true}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* ── Feed: Recent from followed legislators ────────────────── */}
-        {followedLegislators.length > 0 && (
-          <section>
-            <div className="mb-4 flex items-center gap-2">
-              <FileText size={16} className="text-nyc-muted-light" />
-              <h2 className="font-semibold text-white">Recent legislation from people you follow</h2>
-            </div>
-
-            {feedItems.length === 0 ? (
-              <p className="text-sm text-nyc-muted-light">No recent legislation found.</p>
-            ) : (
-              <div className="space-y-3">
-                {feedItems.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/legislation/${item.slug}`}
-                    className="block rounded border border-nyc-border bg-nyc-card p-4 transition-colors hover:border-nyc-border-light hover:bg-nyc-card-hover"
-                  >
-                    <div className="mb-2 flex items-center gap-2 flex-wrap">
-                      <span className={`rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${getStatusStyle(item.status)}`}>
-                        {item.status}
-                      </span>
-                      <span className="font-mono text-xs text-nyc-muted">{item.file_number}</span>
-                      <span className="text-xs text-nyc-muted">by {item.sponsor}</span>
-                      {item.intro_date && (
-                        <span className="ml-auto text-xs text-nyc-muted">
-                          {format(new Date(item.intro_date), 'MMM d, yyyy')}
-                        </span>
-                      )}
-                    </div>
-                    <p className="line-clamp-2 text-sm text-nyc-blue">{item.short_summary ?? item.title}</p>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
+              </li>
+            ))}
+          </ul>
         )}
+      </section>
 
-      </div>
-    </main>
+      <section aria-labelledby="people-heading" className="flex flex-col gap-3">
+        <SectionHeader id="people-heading" kind="Your list" title="People" count={followedUsers.length || undefined} />
+        {followedUsers.length === 0 ? (
+          <Card variant="dashed" className="text-small text-muted">You’re not following anyone yet.</Card>
+        ) : (
+          <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {followedUsers.map((u) => (
+              <li key={u.id}>
+                <Link href={`/users/${u.username}`} className={tile}>
+                  <Avatar name={u.display_name} size="md" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-body font-semibold">{u.display_name}</span>
+                    <span className="block truncate text-small text-muted">@{u.username}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {followedLegislators.length > 0 && (
+        <section aria-labelledby="feed-heading" className="flex flex-col gap-3">
+          <SectionHeader id="feed-heading" kind="Council members you follow" title="Their recent bills" />
+          {feedItems.length === 0 ? (
+            <Card variant="dashed" className="text-small text-muted">No recent legislation found.</Card>
+          ) : (
+            <ul className={list}>
+              {feedItems.map((item) => (
+                <li key={item.id}>
+                  <Link href={`/legislation/${item.slug}`} className="flex flex-col gap-1 px-4 py-3 text-ink no-underline hover:bg-canvas">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <StatusPill status={item.status} />
+                      <span className="font-mono text-caption text-muted">{item.file_number}</span>
+                      <span className="text-caption text-muted">by {item.sponsor}</span>
+                      {item.intro_date && <span className="ml-auto text-caption text-muted">{format(new Date(item.intro_date), 'MMM d, yyyy')}</span>}
+                    </span>
+                    <span className="line-clamp-2 text-body font-semibold">{item.short_summary ?? readableTitle(item.title)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </PageShell>
   )
 }

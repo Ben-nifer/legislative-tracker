@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { CheckCheck } from 'lucide-react'
 import { markAllRead } from '@/app/actions/notifications'
+import { buttonClasses } from '@/components/ui/Button'
 
 export default function MarkAllReadButton({ hasUnread }: { hasUnread: boolean }) {
   const [pending, setPending] = useState(false)
@@ -17,12 +18,8 @@ export default function MarkAllReadButton({ hasUnread }: { hasUnread: boolean })
   }
 
   return (
-    <button
-      onClick={handleClick}
-      disabled={pending}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white disabled:opacity-50"
-    >
-      <CheckCheck size={13} />
+    <button type="button" onClick={handleClick} disabled={pending} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
+      <CheckCheck size={16} aria-hidden="true" />
       Mark all as read
     </button>
   )

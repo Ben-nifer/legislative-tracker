@@ -67,12 +67,12 @@ export default function ProfileEditor({
   }
 
   return (
-    <div className="bg-slate-800/80 backdrop-blur rounded-xl border border-slate-700 p-6">
-      <h2 className="text-base font-semibold text-white mb-5">Edit profile</h2>
+    <div className="bg-surface rounded-card border border-line p-6">
+      <h2 className="text-base font-semibold text-ink mb-5">Edit profile</h2>
       <form onSubmit={handleSubmit} className="space-y-5">
 
         <div>
-          <label htmlFor="displayName" className="block text-sm text-slate-300 mb-1.5">
+          <label htmlFor="displayName" className="block text-sm text-ink mb-1.5">
             Display name
           </label>
           <input
@@ -82,13 +82,13 @@ export default function ProfileEditor({
             onChange={(e) => setDisplayName(e.target.value)}
             required
             maxLength={50}
-            className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-600 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
+            className="w-full px-3 py-2.5 rounded-tile bg-surface border border-line-strong text-ink placeholder:text-muted text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
           />
         </div>
 
         <div>
-          <label htmlFor="bio" className="block text-sm text-slate-300 mb-1.5">
-            Bio <span className="text-slate-500">(optional)</span>
+          <label htmlFor="bio" className="block text-sm text-ink mb-1.5">
+            Bio <span className="text-muted">(optional)</span>
           </label>
           <textarea
             id="bio"
@@ -97,25 +97,25 @@ export default function ProfileEditor({
             placeholder="Tell others a bit about yourself..."
             rows={3}
             maxLength={200}
-            className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-600 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors resize-none"
+            className="w-full px-3 py-2.5 rounded-tile bg-surface border border-line-strong text-ink placeholder:text-muted text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none"
           />
-          <p className="text-xs text-slate-600 mt-1 text-right">{bio.length}/200</p>
+          <p className="text-xs text-muted mt-1 text-right">{bio.length}/200</p>
         </div>
 
         <div>
-          <p className="text-sm text-slate-300 mb-3">
-            Social links <span className="text-slate-500">(optional)</span>
+          <p className="text-sm text-ink mb-3">
+            Social links <span className="text-muted">(optional)</span>
           </p>
           <div className="space-y-2.5">
             {PLATFORMS.map(({ key, label, Icon }) => (
               <div key={key} className="flex items-center gap-2.5">
-                <Icon size={15} className="shrink-0 text-slate-500" />
+                <Icon size={15} className="shrink-0 text-muted" />
                 <input
                   type="url"
                   placeholder={label}
                   value={links[key] ?? ''}
                   onChange={(e) => setLinks(prev => ({ ...prev, [key]: e.target.value }))}
-                  className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
+                  className="flex-1 px-3 py-2 rounded-tile bg-surface border border-line-strong text-ink placeholder:text-muted text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                 />
               </div>
             ))}
@@ -123,14 +123,14 @@ export default function ProfileEditor({
         </div>
 
         {error && (
-          <p className="text-sm text-red-400 bg-red-500/10 rounded-lg px-3 py-2">{error}</p>
+          <p className="text-sm text-danger bg-danger-soft rounded-tile px-3 py-2">{error}</p>
         )}
 
         <div className="flex items-center gap-3 pt-1">
           <button
             type="submit"
             disabled={saving || !displayName}
-            className="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 rounded-tile bg-accent hover:bg-accent-hover text-on-accent text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? 'Saving…' : 'Save changes'}
           </button>
@@ -138,7 +138,7 @@ export default function ProfileEditor({
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded-lg text-sm text-slate-400 transition-colors hover:text-slate-200"
+              className="px-4 py-2 rounded-tile text-sm text-muted transition-colors hover:text-ink"
             >
               Cancel
             </button>
