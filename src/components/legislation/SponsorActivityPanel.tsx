@@ -90,7 +90,7 @@ export default function SponsorActivityPanel({ sponsors, upcomingHearings, histo
           <ul id="sponsor-list" className="m-0 flex list-none flex-col p-0">
             {visibleSponsors.map((s) => (
               <li key={s.slug} className="flex min-h-11 items-center justify-between gap-2 border-b border-divider last:border-b-0">
-                <Link href={`/council-members/${s.slug}`} className="py-2 text-body font-semibold text-ink no-underline hover:text-accent">
+                <Link href={`/council-members/${s.slug}`} className="flex min-h-11 items-center text-body font-semibold text-ink no-underline hover:text-accent">
                   {s.full_name}
                 </Link>
                 {s.is_primary ? (

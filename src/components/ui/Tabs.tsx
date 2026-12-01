@@ -14,7 +14,7 @@ export function Tabs({
   className?: string
 }) {
   return (
-    <nav aria-label={label} className={cx('-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
+    <nav aria-label={label} className={cx('-mx-4 min-w-0 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
       <ul className="m-0 flex min-w-max list-none gap-1 border-b border-line p-0">
         {items.map((t) => (
           <li key={t.href}>
@@ -53,7 +53,7 @@ export function SegmentedControl<T extends string>({
   className?: string
 }) {
   return (
-    <div role="group" aria-label={label} className={cx('-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
+    <div role="group" aria-label={label} className={cx('-mx-4 min-w-0 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
       <div className="inline-flex min-w-max gap-1 rounded-full bg-pill p-1">
         {options.map((o) => {
           const on = o.value === value

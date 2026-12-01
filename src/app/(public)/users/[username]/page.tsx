@@ -2,9 +2,15 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { format } from 'date-fns'
-import { ArrowLeft, MessageSquare, Bookmark, Link as LinkIcon } from 'lucide-react'
+import { Link as LinkIcon } from 'lucide-react'
 import FollowUserButton from '@/components/profile/FollowUserButton'
-import Avatar from '@/components/profile/Avatar'
+import { Avatar } from '@/components/ui/Avatar'
+import { PageShell } from '@/components/ui/PageShell'
+import { Card } from '@/components/ui/Card'
+import { Badge, StatusPill } from '@/components/ui/Badge'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { readableTitle } from '@/lib/display/titles'
 import OwnProfileEditor from './OwnProfileEditor'
 import { PLATFORMS } from './platforms'
 import AboutEditor from './AboutEditor'
@@ -22,17 +28,6 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
     .maybeSingle()
   if (!data) return { title: 'Not Found' }
   return { title: `${data.display_name} | NYC Legislative Tracker` }
-}
-
-function getStatusStyle(status: string) {
-  const s = status.toLowerCase()
-  if (s.includes('enact') || s.includes('adopt') || s.includes('pass'))
-    return 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-  if (s.includes('veto') || s.includes('fail') || s.includes('withdrawn'))
-    return 'bg-red-50 text-red-700 border border-red-200'
-  if (s.includes('hearing'))
-    return 'bg-blue-50 text-nyc-blue border border-blue-200'
-  return 'bg-orange-50 text-orange-700 border border-orange-200'
 }
 
 export default async function UserProfilePage({
@@ -164,219 +159,152 @@ export default async function UserProfilePage({
   }
 
   return (
-    <main className="min-h-screen bg-nyc-bg">
-      {/* Back nav */}
-      <div className="border-b border-white/10 bg-nyc-blue px-4 py-3 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-3xl">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-blue-200 transition-colors hover:text-white"
-          >
-            <ArrowLeft size={14} /> Home
-          </Link>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        {/* Profile header */}
-        <section className="flex items-start gap-5">
-          <Avatar src={profile.avatar_url} name={profile.display_name} size="lg" />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-bold text-white">{profile.display_name}</h1>
-                <p className="text-nyc-muted-light text-sm mt-0.5">@{profile.username}</p>
-              </div>
-              {isOwnProfile && ownerData && (
-                <OwnProfileEditor
-                  profile={{
-                    id: profile.id,
-                    username: profile.username,
-                    display_name: profile.display_name,
-                    bio: profile.bio,
-                    avatar_url: profile.avatar_url,
-                    links: profile.links as { platform: string; url: string }[] | null,
-                    notification_preferences: ownerData.notificationPreferences as {
-                      hearing_alerts: boolean
-                      bill_updates: boolean
-                      comment_engagement: boolean
-                      new_followers: boolean
-                    } | null,
-                  }}
-                  predefinedTags={ownerData.predefinedTags}
-                  selectedIds={ownerData.selectedIds}
-                  customTags={ownerData.customTags}
-                />
-              )}
+    <PageShell width="narrow" className="gap-5">
+      <Card as="header" className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <Avatar src={profile.avatar_url} name={profile.display_name} size="xl" />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="m-0 font-display text-display-sm font-bold break-words text-ink">{profile.display_name}</h1>
+              <p className="m-0 mt-0.5 text-body text-muted">@{profile.username}</p>
             </div>
+            {isOwnProfile && ownerData && (
+              <OwnProfileEditor
+                profile={{
+                  id: profile.id,
+                  username: profile.username,
+                  display_name: profile.display_name,
+                  bio: profile.bio,
+                  avatar_url: profile.avatar_url,
+                  links: profile.links as { platform: string; url: string }[] | null,
+                  notification_preferences: ownerData.notificationPreferences as {
+                    hearing_alerts: boolean
+                    bill_updates: boolean
+                    comment_engagement: boolean
+                    new_followers: boolean
+                  } | null,
+                }}
+                predefinedTags={ownerData.predefinedTags}
+                selectedIds={ownerData.selectedIds}
+                customTags={ownerData.customTags}
+              />
+            )}
+            {!isOwnProfile && <FollowUserButton targetUserId={profile.id} initialIsFollowing={isFollowing} isOwnProfile={isOwnProfile} />}
+          </div>
 
-            {/* Social links */}
-            {activeLinks.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {activeLinks.map(({ platform, url }) => {
-                  const p = PLATFORMS.find(pl => pl.key === platform)
-                  const Icon = p?.Icon ?? LinkIcon
-                  const color = p?.color ?? 'text-nyc-muted'
-                  const href = url.startsWith('http') ? url : `https://${url}`
-                  return (
+          <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-body text-muted">
+            <span>
+              <span className="font-semibold text-ink tabular-nums">{followersCount ?? 0}</span> followers
+            </span>
+            <span>
+              <span className="font-semibold text-ink tabular-nums">{followingCount ?? 0}</span> following
+            </span>
+          </p>
+
+          {activeLinks.length > 0 && (
+            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {activeLinks.map(({ platform, url }) => {
+                const p = PLATFORMS.find((pl) => pl.key === platform)
+                const Icon = p?.Icon ?? LinkIcon
+                const href = url.startsWith('http') ? url : `https://${url}`
+                return (
+                  <li key={platform}>
                     <a
-                      key={platform}
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title={p?.label ?? platform}
-                      className={`flex items-center gap-1.5 rounded border border-nyc-border/40 bg-white/5 px-3 py-1 text-xs ${color} transition-colors hover:border-nyc-border/70`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-small font-semibold text-ink no-underline hover:border-accent hover:text-accent md:min-h-9"
                     >
-                      <Icon size={13} />
+                      <Icon size={14} aria-hidden="true" />
                       {p?.label ?? platform}
                     </a>
-                  )
-                })}
-              </div>
-            )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
 
-            {/* Interest tags */}
-            {interestTags.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {interestTags.map((tag) => (
-                  <span
-                    key={tag.id}
-                    className={[
-                      'rounded-full border px-2.5 py-0.5 text-xs',
-                      tag.is_predefined
-                        ? 'border-nyc-orange/30 bg-nyc-orange/10 text-nyc-orange'
-                        : 'border-white/20 bg-white/10 text-white',
-                    ].join(' ')}
-                  >
-                    {tag.name}
+          {interestTags.length > 0 && (
+            <ul aria-label="Interests" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+              {interestTags.map((tag) => (
+                <li key={tag.id}>
+                  <Badge tone={tag.is_predefined ? 'accent' : 'neutral'}>{tag.name}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Card>
+
+      <AboutEditor initialBio={profile.bio} displayName={profile.display_name} isOwnProfile={isOwnProfile} />
+
+      {isOwnProfile && ownerData && <CouncilMemberFinder initialMember={ownerData.councilMember} initialCommunityBoard={ownerData.communityBoard} />}
+
+      <section aria-labelledby="stances-heading" className="flex flex-col gap-2.5">
+        <SectionHeader id="stances-heading" title="Stances" />
+        <dl className="m-0 grid grid-cols-3 gap-3">
+          {[
+            { label: 'Supporting', value: supportCount ?? 0, tone: 'text-success', bg: 'bg-success-soft' },
+            { label: 'Opposing', value: opposeCount ?? 0, tone: 'text-danger', bg: 'bg-danger-soft' },
+            { label: 'Neutral', value: neutralCount ?? 0, tone: 'text-warning', bg: 'bg-warning-soft' },
+          ].map((stat) => (
+            <div key={stat.label} className={`flex flex-col items-center rounded-tile p-3 ${stat.bg}`}>
+              <dt className={`order-2 text-small font-semibold ${stat.tone}`}>{stat.label}</dt>
+              <dd className={`order-1 m-0 font-display text-title font-bold tabular-nums ${stat.tone}`}>{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="following-heading" className="flex flex-col gap-2.5">
+        <SectionHeader id="following-heading" title="Following" count={bookmarks.length || undefined} />
+        {bookmarks.length === 0 ? (
+          <Card padded={false}>
+            <EmptyState variant="inline" title="Not following any legislation yet" />
+          </Card>
+        ) : (
+          <ul className="m-0 flex list-none flex-col divide-y divide-divider overflow-hidden rounded-card border border-line bg-surface p-0">
+            {bookmarks.map((item) => (
+              <li key={item.id}>
+                <Link href={`/legislation/${item.slug}`} className="flex flex-col gap-1 px-4 py-3 text-ink no-underline hover:bg-canvas">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <StatusPill status={item.status} />
+                    <span className="font-mono text-caption text-muted">{item.file_number}</span>
                   </span>
-                ))}
-              </div>
-            )}
-
-            {/* Follower / following counts */}
-            <div className="mt-3 flex items-center gap-4 text-sm">
-              <span className="text-nyc-muted-light">
-                <span className="font-semibold text-white">{followersCount ?? 0}</span> followers
-              </span>
-              <span className="text-nyc-muted-light">
-                <span className="font-semibold text-white">{followingCount ?? 0}</span> following
-              </span>
-            </div>
-
-            {!isOwnProfile && (
-              <div className="mt-3">
-                <FollowUserButton
-                  targetUserId={profile.id}
-                  initialIsFollowing={isFollowing}
-                  isOwnProfile={isOwnProfile}
-                />
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* About */}
-        <AboutEditor initialBio={profile.bio} displayName={profile.display_name} isOwnProfile={isOwnProfile} />
-
-        {/* Council Member Finder — own profile only */}
-        {isOwnProfile && ownerData && (
-          <CouncilMemberFinder
-            initialMember={ownerData.councilMember}
-            initialCommunityBoard={ownerData.communityBoard}
-          />
-        )}
-
-        {/* Stance summary */}
-        <section>
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { label: 'Supporting', value: supportCount ?? 0, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-              { label: 'Opposing', value: opposeCount ?? 0, color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-200' },
-              { label: 'Neutral', value: neutralCount ?? 0, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className={`rounded border ${stat.border} ${stat.bg} p-3 text-center`}
-              >
-                <div className={`text-xl font-bold tabular-nums ${stat.color}`}>
-                  {stat.value}
-                </div>
-                <div className="text-xs text-nyc-muted mt-0.5">{stat.label}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Following legislation */}
-        <section>
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-white">
-            <Bookmark size={14} />
-            Following
-            {bookmarks.length > 0 && (
-              <span className="rounded-full border border-nyc-border/40 bg-white/10 px-2 py-0.5 text-xs normal-case text-white">
-                {bookmarks.length}
-              </span>
-            )}
-          </h2>
-          {bookmarks.length === 0 ? (
-            <p className="text-sm italic text-nyc-muted-light">Not following any legislation.</p>
-          ) : (
-            <div className="space-y-3">
-              {bookmarks.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/legislation/${item.slug}`}
-                  className="block rounded border border-nyc-border bg-nyc-card p-4 transition-colors hover:border-nyc-border-light hover:bg-nyc-card-hover"
-                >
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className={`rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${getStatusStyle(item.status)}`}>
-                      {item.status}
-                    </span>
-                    <span className="font-mono text-xs text-nyc-muted">{item.file_number}</span>
-                  </div>
-                  <p className="line-clamp-2 text-sm text-nyc-blue">{item.title}</p>
+                  <span className="line-clamp-2 text-body font-semibold">{readableTitle(item.title)}</span>
                 </Link>
-              ))}
-            </div>
-          )}
-        </section>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-        {/* Recent comments */}
-        <section>
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-white">
-            <MessageSquare size={14} />
-            Recent Comments
-          </h2>
-          {comments.length === 0 ? (
-            <p className="text-sm italic text-nyc-muted-light">No comments yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {comments.map((comment) => (
-                <div
-                  key={comment.id}
-                  className="rounded border border-nyc-border bg-nyc-card p-4"
-                >
-                  <p className="line-clamp-3 text-sm text-nyc-blue">{comment.body}</p>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    {comment.legislation && (
-                      <Link
-                        href={`/legislation/${comment.legislation.slug}`}
-                        className="font-mono text-xs text-nyc-orange hover:underline"
-                      >
-                        {comment.legislation.file_number}
-                      </Link>
-                    )}
-                    <span className="text-xs text-nyc-muted">
-                      {format(new Date(comment.created_at), 'MMM d, yyyy')}
-                    </span>
-                  </div>
+      <section aria-labelledby="comments-heading" className="flex flex-col gap-2.5">
+        <SectionHeader id="comments-heading" title="Recent comments" />
+        {comments.length === 0 ? (
+          <Card padded={false}>
+            <EmptyState variant="inline" title="No comments yet" />
+          </Card>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {comments.map((comment) => (
+              <li key={comment.id} className="rounded-card border border-line bg-surface p-4">
+                <p className="m-0 line-clamp-3 text-body text-ink">{comment.body}</p>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  {comment.legislation && (
+                    <Link href={`/legislation/${comment.legislation.slug}`} className="inline-flex min-h-11 items-center font-mono text-small font-semibold text-accent hover:underline md:min-h-8">
+                      {comment.legislation.file_number}
+                    </Link>
+                  )}
+                  <time dateTime={comment.created_at} className="text-caption text-muted">
+                    {format(new Date(comment.created_at), 'MMM d, yyyy')}
+                  </time>
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </PageShell>
   )
 }

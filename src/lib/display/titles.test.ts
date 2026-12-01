@@ -122,6 +122,52 @@ describe('readableTitle: more real-style Legistar titles', () => {
   })
 })
 
+// Real titles from the local stack's `legislation` / `content_items` (no AI headline)
+describe('readableTitle: real Legistar titles without an AI headline', () => {
+  it.each([
+    [
+      'A Local Law to amend the New York city charter, in relation to a fair housing plan, and to repeal local law number 133 for the year 2018, relating to affordable housing plans',
+      'A fair housing plan',
+    ],
+    [
+      'A Local Law to amend the administrative code of the city of New York, in relation to vendor display and storage of goods, and to repeal sections 17-313 and 20-463 of such code, relating to bookkeeping requirements for vendors',
+      'Vendor display and storage of goods',
+    ],
+    [
+      'Resolution calling on the New York State Legislature to pass, and the Governor to sign, (S.3670/A.4617), also known as Daniel’s Law, to establish statewide emergency crisis response councils',
+      "Calls on the State Legislature and Governor to pass Daniel's Law (S.3670/A.4617)",
+    ],
+    [
+      'Resolution calling upon the New York State Legislature to pass, and the Governor to sign, S.6814, requiring teachers colleges to incorporate a course of instruction in mental health',
+      'Calls on the State Legislature and Governor to pass S.6814: requiring teachers colleges to incorporate a course of instruction in mental health',
+    ],
+    [
+      'Resolution calling on the United States Congress to pass and the president to sign the Communities Before Tourism Act, which would require the Federal Aviation Administration and National Park Service to consult with communities',
+      'Calls on Congress and the President to pass the Communities Before Tourism Act, which would require the Federal Aviation Administration and National Park Service to consult with communities',
+    ],
+    ['RESOLUTION APPROVING THE APPOINTMENT BY THE MAYOR OF DAVE CHOKSHI AS A MEMBER OF THE NEW YORK CITY BOARD OF HEALTH.', 'Approves Dave Chokshi for the New York City Board of Health'],
+    ['RESOLUTION APPROVING THE APPOINTMENT BY THE MAYOR OF JOHN MANGIN AS THE CHAIR OF THE NEW YORK CITY BOARD OF STANDARDS AND APPEALS.', 'Approves John Mangin as Chair of the New York City Board of Standards and Appeals'],
+    [
+      'Resolution approving an exemption from real property taxes for property located at Block 471, Lot 1, Brooklyn, pursuant to Section 577 of the Private Housing Finance Law (Preconsidered L.U. No. 147)',
+      'Property tax exemption: Block 471, Lot 1, Brooklyn',
+    ],
+    [
+      'Application number D 2650082809 SWQ (Cozy Corner) pursuant to Section 19-160.2 of the Administrative Code of the City of New York, for a revocable consent to establish, maintain, and operate a sidewalk café located at 60-01 70th Avenue, Ridgewood, NY 11385, Borough of Queens',
+      'Sidewalk café: Cozy Corner (Queens)',
+    ],
+    [
+      'Application number HPD 260001 PPX (351 Powers Avenue) submitted by the NYC Department of Housing Preservation and Development, pursuant to Section 197-e of the New York City Charter, for the disposition of one city-owned property',
+      'Sale or lease of city property: 351 Powers Avenue (Bronx)',
+    ],
+    [
+      'Application number G 260005 XAM (East Harlem/El Barrio Article XI Amendment) submitted by the New York City Department of Housing Preservation and Development (HPD) requesting an amendment to Council Resolution 946',
+      'Land use application: East Harlem/El Barrio Article XI Amendment (Manhattan)',
+    ],
+  ])('%s', (before, after) => {
+    expect(readableTitle(before, null, full)).toBe(after)
+  })
+})
+
 describe('readableTitle: length (R13) and fallbacks (R14)', () => {
   it('caps headlines at 100 characters by default', () => {
     for (const [before] of BRIEF) expect(readableTitle(before).length).toBeLessThanOrEqual(100)

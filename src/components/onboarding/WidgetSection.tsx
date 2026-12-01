@@ -73,7 +73,7 @@ export function WidgetSection({ widget, headingLevel = 2 }: { widget: FeedWidget
           {widget.nearby && <span className="text-xs text-civic-muted">{widget.nearby}</span>}
         </div>
         {href && (
-          <Link href={href} aria-label={`See all ${widget.title}`} className="flex min-h-9 flex-none items-center text-sm font-semibold text-civic-accent hover:text-civic-accent-hover">
+          <Link href={href} aria-label={`See all ${widget.title}`} className="flex min-h-11 flex-none items-center text-sm font-semibold text-civic-accent hover:text-civic-accent-hover md:min-h-9">
             See all
           </Link>
         )}

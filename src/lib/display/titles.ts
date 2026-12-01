@@ -81,11 +81,30 @@ function sentenceIfAllCaps(s: string): string {
   return capFirst(lowered)
 }
 
+// Legistar sometimes stores a whole title in capitals ("RESOLUTION APPROVING
+// THE APPOINTMENT BY THE MAYOR OF …"). Title-case it so names read normally.
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
+function fromAllCaps(s: string): string {
+  const letters = s.replace(/[^A-Za-z]/g, '')
+  if (letters.length < 12 || letters !== letters.toUpperCase()) return s
+  return s
+    .split(' ')
+    .map((w, i) => {
+      const bare = w.replace(/[^A-Za-z0-9+-]/g, '')
+      if (ACRONYMS.has(bare)) return w
+      const lower = w.toLowerCase()
+      if (i > 0 && SMALL_WORDS.has(lower)) return lower
+      return lower.replace(/(^|[-'(])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase())
+    })
+    .join(' ')
+}
+
 // ── R3: trailing boilerplate clauses ─────────────────────────────────────────
 const NUMBERING_WORDS = new Set([
   'and', 'of', 'such', 'the', 'code', 'charter', 'administrative', 'city', 'new', 'york', 'to', 'in', 'a',
   'section', 'sections', 'subdivision', 'subdivisions', 'paragraph', 'paragraphs', 'subparagraph', 'subparagraphs',
   'clause', 'clauses', 'item', 'items', 'chapter', 'chapters', 'title', 'titles', 'part', 'parts', 'article', 'articles',
+  'local', 'law', 'laws', 'number', 'numbers', 'for', 'year',
 ])
 
 function isOnlyNumbering(s: string): boolean {
@@ -97,7 +116,7 @@ function stripTrailingBoilerplate(s: string): string {
   let out = s
   out = out.replace(/,?\s*and providing for the repeal of such provisions upon the expiration thereof$/i, '')
   out = out.replace(/,?\s*and to amend the official map of the city of new york accordingly$/i, '')
-  const repeal = out.match(/^(.*?),?\s+and to repeal\s+(.+)$/i)
+  const repeal = out.match(/^(.*?),?\s+and to repeal\s+(.+?)(?:,\s*relating to\s+.+)?$/i)
   if (repeal && isOnlyNumbering(repeal[2])) out = repeal[1]
   return out.trim()
 }
@@ -108,11 +127,13 @@ const BILLS = `${BILL}(?:\\s*(?:\\/|and|&)\\s*${BILL})*`
 const BILLS_RE = new RegExp(`^(${BILLS})`, 'i')
 
 function normalizeActor(actor: string): string {
-  const a = actor.trim()
+  const a = actor.trim().replace(/^for\s+/i, '')
   if (/^the (new york )?state (legislature|senate and (the )?(new york state )?assembly)$/i.test(a)) return 'the State Legislature'
   if (/^(the )?united states congress$|^(the )?congress( of the united states)?$|^the u\.?s\.? congress$/i.test(a)) return 'Congress'
   if (/^the president( of the united states)?$/i.test(a)) return 'the President'
   if (/^the governor( of (the state of )?new york( state)?)?$/i.test(a)) return 'the Governor'
+  const chamber = a.match(/^the new york state (senate|assembly)$/i)
+  if (chamber) return `the State ${capFirst(chamber[1].toLowerCase())}`
   return a.replace(/\bNew York City\b/gi, 'NYC').replace(/\bthe City of New York\b/gi, 'NYC')
 }
 
@@ -129,7 +150,12 @@ interface Ask {
 // What follows "to pass" / "to sign": "S.1234/A.5678, in relation to X",
 // "H.R. 1234, the X Act", "legislation that would X", "S.2345, which would X"
 function passObject(verb: string, rest: string): Ask {
-  const r = rest.trim().replace(/^,\s*/, '')
+  const r = rest.trim().replace(/^,\s*/, '').replace(new RegExp(`^\\((${BILLS})\\)`, 'i'), '$1')
+  const relLaw = r.match(/^legislation(?: to amend [^,]+)?,?\s+in relation to\s+(.+)$/i)
+  if (relLaw) {
+    const t = `${verb} a law on ${relLaw[1]}`
+    return { full: t, short: t }
+  }
   const lawThatWould = r.match(/^(?:legislation|a bill|a law)\s+(that|which) would\s+(.+)$/i)
   if (lawThatWould) {
     const t = `${verb} a law that would ${lawThatWould[2]}`
@@ -145,6 +171,11 @@ function passObject(verb: string, rest: string): Ask {
     if (rel) return { full: `${verb} ${nums}: ${rel[1]}`, short: `${verb} a bill on ${rel[1]}` }
     const would = tail.match(/^(?:which|that) would\s+(.+)$/i)
     if (would) return { full: `${verb} ${nums}, which would ${would[1]}`, short: `${verb} a bill that would ${would[1]}` }
+    const aka = tail.match(/^also known as (.+?)(?:,\s*(.*))?$/i)
+    if (aka) return { full: `${verb} ${aka[1]} (${nums})`, short: `${verb} ${aka[1]}` }
+    if (/^[a-z]+ing\b/i.test(tail)) return { full: `${verb} ${nums}: ${tail}`, short: `${verb} a bill ${tail}` }
+    const toClause = tail.match(/,\s*(to [a-z]+\b.+)$/i)
+    if (toClause) return { full: `${verb} ${nums} ${toClause[1]}`, short: `${verb} a bill ${toClause[1]}` }
     if (!tail) return { full: `${verb} ${nums}`, short: `${verb} ${nums}` }
     return { full: `${verb} ${nums}, ${tail}`, short: `${verb} a bill, ${tail}` }
   }
@@ -153,10 +184,10 @@ function passObject(verb: string, rest: string): Ask {
 
 function callingOn(rest: string): Ask | null {
   // Combined ask: "{A} to pass, and {B} to sign, {object}"
-  const combined = rest.match(/^(.+?)\s+to pass,?\s+and\s+(.+?)\s+to sign,?\s+(.+)$/i)
+  const combined = rest.match(/^(.+?)\s+to ((?:introduce and )?pass),?\s+and\s+(.+?)\s+to sign,?\s+(.+)$/i)
   if (combined) {
-    const actors = joinActors(normalizeActor(combined[1]), normalizeActor(combined[2]))
-    const obj = passObject('pass', combined[3])
+    const actors = joinActors(normalizeActor(combined[1]), normalizeActor(combined[3]))
+    const obj = passObject(combined[2].toLowerCase(), combined[4])
     return { full: `Calls on ${actors} to ${obj.full}`, short: `Calls on ${actors} to ${obj.short}` }
   }
   const single = rest.match(/^(.+?)\s+to\s+(.+)$/i)
@@ -182,12 +213,13 @@ const LU_ACTIONS: Record<string, string> = {
   PP: 'Sale or lease of city property',
   PS: 'Site for a city facility',
   PQ: 'City acquisition of property',
+  SW: 'Sidewalk café',
 }
 const LU_BOROUGHS: Record<string, string> = { M: 'Manhattan', X: 'Bronx', K: 'Brooklyn', Q: 'Queens', R: 'Staten Island', Y: 'Citywide' }
 
 // "C 250268 ZMQ" / "260193HAX" → action + borough
 function parseLuCode(code: string): { action: string; borough: string | null } {
-  const m = code.replace(/\s+/g, '').match(/^[A-Z]?\d{6}([A-Z]{2})([A-Z])$/i)
+  const m = code.replace(/\s+/g, '').match(/^[A-Z]{0,3}\d{6,10}([A-Z]{2})([A-Z])$/i)
   if (!m) return { action: 'Land use application', borough: null }
   return { action: LU_ACTIONS[m[1].toUpperCase()] ?? 'Land use application', borough: LU_BOROUGHS[m[2].toUpperCase()] ?? null }
 }
@@ -209,10 +241,10 @@ function withPlace(prefix: string, name: string, suffix: string, max: number): s
 }
 
 function landUseApplication(t: string, max: number): string | null {
-  const m = t.match(/^application\s+(?:number|nos?\.?)\s+([A-Z]\s?\d{6}\s?[A-Z]{3})\b(.*)$/i)
+  const m = t.match(/^application\s+(?:number|nos?\.?)\s+([A-Z]{1,3}\s?\d{6,10}\s?[A-Z]{3})\b(.*)$/i)
   if (!m) return null
   const { action, borough } = parseLuCode(m[1])
-  const beforeSubmitted = m[2].split(/\bsubmitted by\b/i)[0]
+  const beforeSubmitted = m[2].split(/\b(?:submitted by|pursuant to)\b/i)[0]
   const name = luName(beforeSubmitted)
   if (name) return withPlace(`${action}: `, name, borough ? ` (${borough})` : '', max)
   const district = t.match(/\bCouncil District (\d+)/i)
@@ -245,10 +277,14 @@ function otherResolution(t: string): string | null {
   if (/^resolution approving the new designation and changes in the designation of certain organizations to receive funding in the expense budget/i.test(t)) {
     return 'Changes to Council funding for community groups (Expense Budget)'
   }
+  const exemption = t.match(/^resolution approving an exemption from real property taxes for (?:property located at )?(.+?)(?:,?\s+pursuant to\b.*)?$/i)
+  if (exemption) return `Property tax exemption: ${exemption[1]}`
   const tax = t.match(/^resolution approving (?:a|an) (?:real property )?tax exemption for\s+(.+?)(?:\s+pursuant to\b.*)?$/i)
   if (tax) return `Property tax exemption: ${tax[1]}`
   const appt = t.match(/^resolution approving the (?:re-?)?(?:appointment|nomination)(?: by [^,]+?)? of (.+?) as (?:a )?member of (?:the )?(.+?)(?:,.*|\s+pursuant to\b.*)?$/i)
   if (appt) return `Approves ${appt[1]} for the ${appt[2]}`
+  const role = t.match(/^resolution approving the (?:re-?)?(?:appointment|nomination|designation)(?: by [^,]+?)? of (.+?) as (?:the )?(.+?)(?:,.*|\s+pursuant to\b.*)?$/i)
+  if (role) return `Approves ${role[1]} as ${role[2]}`
   const annual = t.match(/^resolution designating (.+?) annually as (.+?)(?: in the City of New York| in New York City)?$/i)
   if (annual) return `Names ${annual[1]} each year ${annual[2]} in NYC`
   const verb = t.match(/^resolution (in support of|condemning|recognizing|declaring)\s+(.+)$/i)
@@ -291,7 +327,7 @@ export function readableTitle(title: string, itemType?: string | null, opts: Rea
   const base = cleanTitle(title ?? '')
   if (!base) return (title ?? '').trim() || 'Untitled'
 
-  const result = transform(base, max)
+  const result = transform(fromAllCaps(base), max)
   if (!result || result.length < MIN_LENGTH) return base
   return result
 }

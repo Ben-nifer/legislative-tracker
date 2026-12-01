@@ -118,7 +118,7 @@ export default function LegislationCard({
         </button>
       </div>
 
-      <h3 className="m-0 text-body font-semibold leading-snug text-ink">
+      <h3 className="m-0 line-clamp-3 text-body font-semibold leading-snug text-ink">
         <Link
           href={`/legislation/${legislation.slug}`}
           className="no-underline after:absolute after:inset-0 after:rounded-card group-hover:text-accent focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
