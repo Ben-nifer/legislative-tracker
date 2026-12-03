@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ApiClient, BudgetExhausted, HttpError, fromNyLocal, toNyLocal } from '../http'
-import { nySeatExternalId } from '../representatives/sql'
+import roster from '../representatives/ny-roster.json'
+import { nameSlug, type RosterMember } from '../representatives/roster'
 import type { NormalizedItem, PersonRole, SourceAdapter, Stage } from '../types'
 
 // NY State Legislature (sprint 2026-12 A2; gov-expert-brief §1.1–§1.4, §1.6).
@@ -245,6 +246,34 @@ export function groupExternalId(group: NyBill[]): string {
 }
 
 // ---------------------------------------------------------------------------
+// Sponsors → people (review B1). Open Legislation's member object has a memberId,
+// shortName ("KRUEGER", "RIVERA J") and districtCode but no OpenStates/roster ID,
+// and OpenStates carries no Open Leg member IDs. So a sponsor is matched to the
+// A1 roster by chamber + district + tenure overlapping the bill's session + name.
+// No match (a former member, a name that doesn't agree) → no person link.
+// ---------------------------------------------------------------------------
+
+const ROSTER = (roster as { members: RosterMember[] }).members.filter((m) => m.body === 'ny-senate' || m.body === 'ny-assembly')
+
+const nameTokens = (name: string) => nameSlug(name).split('-').filter((t) => t.length > 1)
+
+export function matchSponsor(member: NyMember, chamber: 'senate' | 'assembly', session: number, people: RosterMember[] = ROSTER): string | null {
+  if (!member.districtCode) return null
+  const body = chamber === 'senate' ? 'ny-senate' : 'ny-assembly'
+  const sessionStart = `${session}-01-01`
+  const sessionEnd = `${session + 1}-12-31`
+  const wanted = nameTokens(member.shortName || member.fullName?.split(/\s+/).pop() || '')
+  if (!wanted.length) return null
+  const hits = people.filter((p) => {
+    if (p.body !== body || p.district !== String(member.districtCode) || !p.openstatesId) return false
+    if (p.termStart > sessionEnd || p.termEnd < sessionStart) return false
+    const have = new Set(nameTokens(p.fullName))
+    return wanted.every((t) => have.has(t))
+  })
+  return hits.length === 1 ? hits[0].openstatesId : null
+}
+
+// ---------------------------------------------------------------------------
 // Normalization
 // ---------------------------------------------------------------------------
 
@@ -253,7 +282,7 @@ const NYC_PATTERNS = [
   /\bcity of new york\b/i,
   /\bnew york city\b/i,
   /\bcity having a population of one million or more\b/i,
-  /\bmetropolitan transportation authority\b/i,
+  // Not the MTA: it serves 12 counties (review 5.3)
   /\bnew york city transit authority\b/i,
   /\bnew york city housing authority\b/i,
   /\bcity school district of the city of new york\b/i,
@@ -326,18 +355,24 @@ export function toContentItem(group: NyBill[], now: Date = new Date()): Normaliz
 
   // People: each house bill's sponsor is primary; cosponsors (Senate coSponsors,
   // Assembly coSponsors + multiSponsors) are sponsors. Budget/Rules bills have none.
+  // Credit follows the PERSON (review B1): a sponsor links only when they match a
+  // roster member by chamber, district, tenure and name; never the seat's holder.
   const people = new Map<string, PersonRole>()
+  const sponsorIds: Record<string, string | null> = {} // nyleg:{memberId} → matched OpenStates ID
+  const credit = (m: NyMember | null | undefined, chamber: 'senate' | 'assembly', role: PersonRole) => {
+    if (!m) return
+    const person = matchSponsor(m, chamber, primary.session)
+    if (m.memberId) sponsorIds[`nyleg:${m.memberId}`] = person
+    if (person && (role === 'primary_sponsor' || !people.has(person))) people.set(person, role)
+  }
   for (const b of bills) {
     const chamber = b.basePrintNo.startsWith('S') ? 'senate' : 'assembly'
-    const sponsor = b.sponsor
-    if (sponsor?.member?.districtCode && !sponsor.budget && !sponsor.rules) {
-      people.set(nySeatExternalId(chamber, sponsor.member.districtCode), 'primary_sponsor')
-    }
+    if (!b.sponsor?.budget && !b.sponsor?.rules) credit(b.sponsor?.member, chamber, 'primary_sponsor')
+  }
+  for (const b of bills) {
+    const chamber = b.basePrintNo.startsWith('S') ? 'senate' : 'assembly'
     const amendment = activeAmendment(b)
-    for (const m of [...(amendment?.coSponsors?.items ?? []), ...(amendment?.multiSponsors?.items ?? [])]) {
-      const id = m.districtCode ? nySeatExternalId(chamber, m.districtCode) : null
-      if (id && !people.has(id)) people.set(id, 'sponsor')
-    }
+    for (const m of [...(amendment?.coSponsors?.items ?? []), ...(amendment?.multiSponsors?.items ?? [])]) credit(m, chamber, 'sponsor')
   }
 
   // Places: the state, plus each house sponsor's district (who filed it, not where it applies — R7)
@@ -396,6 +431,7 @@ export function toContentItem(group: NyBill[], now: Date = new Date()): Normaliz
       ...(CONSTITUTIONAL.test(title) ? { constitutional_amendment: true } : {}),
       ...(amendment?.lawSection ? { law_section: amendment.lawSection } : {}),
       ...(previous.length ? { previous_versions: previous } : {}),
+      ...(Object.keys(sponsorIds).length ? { sponsor_matches: sponsorIds } : {}),
     },
   }
 }

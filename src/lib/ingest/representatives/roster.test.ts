@@ -16,7 +16,7 @@ import {
   ymd,
   type RosterMember,
 } from './roster'
-import { migration028, migration029, nySeatExternalId, type RosterSnapshot } from './sql'
+import { migration028, migration029, type RosterSnapshot } from './sql'
 
 const snapshot = snapshotJson as RosterSnapshot
 const members = snapshot.members as RosterMember[]
@@ -109,11 +109,11 @@ describe('migrations 028/029 are generated from the snapshot', () => {
     expect(sql).toContain("case when l.level in ('state', 'federal') then 50 else 1 end")
   })
 
-  it('maps NY seats by chamber + district and Congress by bioguide ID', () => {
+  it('maps NY people by OpenStates person ID (never by seat) and Congress by bioguide ID', () => {
     const sql = migration029(snapshot)
-    expect(nySeatExternalId('senate', '059')).toBe('senate:59')
-    expect(sql).toContain("('senate:59', ")
-    expect(sql).not.toContain("('senate:12', ")
+    expect(sql).toContain("('ocd-person/638d1d66-ccbe-4107-b7fb-f3d22cb2ec9c', 'liz-krueger-ny-senate')")
+    expect(sql).not.toMatch(/\('(senate|assembly):\d+', /)
+    expect(sql).toContain("e.external_id ~ '^(senate|assembly):'") // removes seat keys if any exist
     expect(sql).toContain("('S000148', 'charles-e-schumer-us-senate')")
   })
 

@@ -110,6 +110,16 @@ describe('admission (brief §1.7)', () => {
     expect(mentionsNyc(null, 'Funds the 9/11 Victim Compensation Fund')).toBe(true)
   })
 
+  it('F3 ignores bills that only mention the date or a namesake (review B4)', () => {
+    expect(mentionsNyc('Post-9/11 GI Bill Improvement Act')).toBe(false)
+    expect(mentionsNyc('To repeal the authorization for use of military force enacted after September 11, 2001')).toBe(false)
+    expect(mentionsNyc('To rename Fort Stonewall Jackson')).toBe(false)
+    expect(mentionsNyc('Stonewall National Monument Visitor Center Act')).toBe(true)
+    expect(mentionsNyc(null, 'Reauthorizes the World Trade Center Health Program')).toBe(true)
+    expect(mentionsNyc('Care for 9/11 first responders')).toBe(true)
+    expect(mentionsNyc('Extends the September 11th Victim Compensation Fund')).toBe(true)
+  })
+
   it('a NY cosponsorship alone never admits a bill', () => {
     const b: CongressBundle = {
       bill: { ...(billS2000.bill as CongressBillDetail), title: 'Rural Broadband Grants Act' },

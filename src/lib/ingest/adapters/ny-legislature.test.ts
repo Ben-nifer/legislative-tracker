@@ -14,7 +14,9 @@ import {
   primaryBill,
   sessionEnded,
   toContentItem,
+  matchSponsor,
   type NyBill,
+  type NyMember,
   type NyStatus,
 } from './ny-legislature'
 import { resolveItem } from '../run'
@@ -23,6 +25,14 @@ import { fromNyLocal, toNyLocal } from '../http'
 // Fixtures follow the documented Open Legislation v3 single-bill, listing and
 // update-token responses (docs/api/bills.rst, migration.rst; nysenate/OpenLegislation).
 const NOW = new Date('2026-12-01T12:00:00Z')
+// OpenStates person IDs from the A1 roster snapshot
+const GOUNARDES = 'ocd-person/ae1f415b-958c-4a4c-805b-626e6eca5fe3'
+const KRUEGER = 'ocd-person/638d1d66-ccbe-4107-b7fb-f3d22cb2ec9c'
+const MYRIE = 'ocd-person/52c0e400-2385-4c12-8bf4-6b9205c18eb2'
+const SIMON = 'ocd-person/21da6116-bec3-44a4-9e0b-a68eef91222d'
+const POWERS = 'ocd-person/c99b7832-4dae-4ad3-b94a-41b50f99fd8f'
+const MORENO = 'ocd-person/6c065b35-fb5f-42fe-95e8-663c823d5386'
+const BOTTCHER = 'ocd-person/d55adf3d-ba23-47c8-a844-ee28227983c0'
 const S1234 = billS1234.result as NyBill
 const A5678 = billA5678.result as NyBill
 
@@ -121,16 +131,18 @@ describe('same-as dedupe (brief §1.3)', () => {
     })
   })
 
-  it('links people by seat: both sponsors primary, cosponsors and multi-sponsors as sponsors', () => {
+  it('credits people, not seats: both sponsors primary, cosponsors as sponsors, former members unlinked', () => {
     const item = toContentItem([S1234, A5678], NOW)!
     expect(Object.fromEntries(item.people.map((p) => [p.legislatorExternalId, p.role]))).toEqual({
-      'senate:26': 'primary_sponsor',
-      'senate:28': 'sponsor',
-      'senate:20': 'sponsor',
-      'assembly:52': 'primary_sponsor',
-      'assembly:36': 'sponsor',
-      'assembly:74': 'sponsor',
+      [GOUNARDES]: 'primary_sponsor',
+      [KRUEGER]: 'sponsor',
+      [MYRIE]: 'sponsor',
+      [SIMON]: 'primary_sponsor',
+      [POWERS]: 'sponsor',
     })
+    // MAMDANI (AD 36, now Mayor) is not credited to AD 36's current member, Diana Moreno
+    expect(item.people.map((p) => p.legislatorExternalId)).not.toContain(MORENO)
+    expect(item.metadata).toMatchObject({ sponsor_matches: { 'nyleg:2202': null, 'nyleg:1101': GOUNARDES } })
     expect(item.places).toEqual([
       { type: 'state', id: 'NY' },
       { type: 'state_senate', id: '26' },
@@ -159,6 +171,20 @@ describe('same-as dedupe (brief §1.3)', () => {
   it('skips resolutions', () => {
     expect(toContentItem([bill({ basePrintNo: 'J500', billType: { chamber: 'SENATE', resolution: true } })], NOW)).toBeNull()
     expect(toContentItem([bill({ basePrintNo: 'K77', billType: { chamber: 'ASSEMBLY', resolution: true } })], NOW)).toBeNull()
+  })
+})
+
+describe('sponsor → person matching (review B1)', () => {
+  const m = (shortName: string, districtCode: number, memberId = 1): NyMember => ({ memberId, shortName, districtCode })
+  it('needs chamber, district, tenure in the session and the name to agree', () => {
+    expect(matchSponsor(m('KRUEGER', 28), 'senate', 2025)).toBe(KRUEGER)
+    expect(matchSponsor(m('KRUEGER', 28), 'assembly', 2025)).toBeNull() // wrong chamber
+    expect(matchSponsor(m('KRUEGER', 27), 'senate', 2025)).toBeNull() // wrong district
+    expect(matchSponsor(m('HOYLMAN-SIGAL', 47), 'senate', 2025)).toBeNull() // SD 47 is Bottcher now
+    expect(matchSponsor(m('BOTTCHER', 47), 'senate', 2025)).toBe(BOTTCHER)
+    expect(matchSponsor(m('BOTTCHER', 47), 'senate', 2023)).toBeNull() // not in office that session
+    expect(matchSponsor(m('SIMON', 52), 'assembly', 2025)).toBe(SIMON)
+    expect(matchSponsor({ districtCode: 52 }, 'assembly', 2025)).toBeNull() // no name, no match
   })
 })
 
@@ -215,11 +241,12 @@ describe('session end, labels and flags', () => {
 describe('ingest runner contract', () => {
   const lookups = {
     legislatureIdBySlug: new Map([['ny-senate', 'leg-senate']]),
-    legislatorIdByExternalId: new Map([['senate:26', 'p-gounardes'], ['assembly:52', 'p-simon']]),
+    legislatorIdByExternalId: new Map<string, string>(),
     topicIdByKey: new Map<string, string>(),
   }
 
   it('is idempotent: the same bills hash the same (second run writes 0)', () => {
+    lookups.legislatorIdByExternalId = new Map([[GOUNARDES, 'p-gounardes'], [SIMON, 'p-simon']])
     const first = resolveItem(toContentItem([S1234, A5678], NOW)!, lookups, NOW)
     const second = resolveItem(toContentItem([A5678, S1234], NOW)!, lookups, NOW)
     expect(second.row.ingest_hash).toBe(first.row.ingest_hash)
@@ -227,7 +254,7 @@ describe('ingest runner contract', () => {
       { legislator_id: 'p-gounardes', role: 'primary_sponsor' },
       { legislator_id: 'p-simon', role: 'primary_sponsor' },
     ])
-    expect(first.unresolvedPeople).toBe(4)
+    expect(first.unresolvedPeople).toBe(3)
   })
 })
 
@@ -319,3 +346,11 @@ describe('fetching (fake API)', () => {
     expect(adapter.fullScan).toBe(false) // one-session reads never prune
   })
 })
+
+describe('nyc_specific (review 5.3)', () => {
+  it('the MTA alone is regional, not NYC-specific', () => {
+    expect(isNycSpecific(['Relates to the metropolitan transportation authority capital program'])).toBe(false)
+    expect(isNycSpecific(['Relates to the New York city transit authority'])).toBe(true)
+  })
+})
+
