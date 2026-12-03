@@ -1,4 +1,5 @@
 import type { RankingConfig } from './config'
+import type { StageMeta } from '../feed/display'
 
 // Shared scoring (recommendations-planv1.2.md §6). Pure functions: the
 // precompute and the on-demand interest path both rank through here.
@@ -46,6 +47,7 @@ export interface RankInput {
   actionsWindow: number // unweighted action count, same window: the evidence for smoothing
   engagementTrending: number // weighted actions, last 7 days
   lastEngagementAt: string | null
+  stageMeta?: StageMeta // state/federal card-label metadata (display.ts); never scored
 }
 
 export interface Importance {
@@ -64,6 +66,7 @@ export interface WidgetItem {
   lastActivityAt: string
   nextEventAt: string | null
   primarySponsorId: string | null
+  stageMeta?: StageMeta // carried into widget_cache for card labels; never scored
   score: number
   signals: { importance?: number; recency?: number; relevance?: number; similarity?: number; lexical?: number; contrast?: number; cosponsor?: boolean; engagement7d?: number }
 }
@@ -177,6 +180,7 @@ export function itemFields(item: RankInput): ItemFields {
     lastActivityAt: item.lastActivityAt,
     nextEventAt: item.nextEventAt,
     primarySponsorId: item.primarySponsorId,
+    ...(item.stageMeta ? { stageMeta: item.stageMeta } : {}),
   }
 }
 

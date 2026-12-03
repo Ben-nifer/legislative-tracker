@@ -100,3 +100,31 @@ cross join (select legislature_id from topics where slug = 'housing' limit 1) l
 on conflict (legislature_id, slug) do nothing;
 
 update topics set hidden = true where slug = 'street-names-honors' and not hidden;
+
+-- ============================================================
+-- 4. RELATED-TOPIC SUGGESTIONS (D18) never offer a hidden topic
+-- (Government Expert review 4.4). Same signature as 022; grants are kept.
+-- The summarizer still sees hidden topics: it reads the topics table directly.
+-- ============================================================
+
+create or replace function match_phrase_topics(
+  p_phrase text,
+  p_model text,
+  p_count integer,
+  p_min_similarity double precision
+)
+returns table (id uuid, name text, slug text, similarity double precision)
+language sql
+stable
+set search_path = public, extensions
+as $$
+  select t.id, t.name, t.slug, 1 - (te.embedding <=> ip.embedding) as similarity
+  from interest_phrases ip
+  join topic_embeddings te on te.model = ip.model
+  join topics t on t.id = te.topic_id
+  where ip.normalized_phrase = p_phrase and ip.model = p_model
+    and not t.hidden
+    and 1 - (te.embedding <=> ip.embedding) >= p_min_similarity
+  order by te.embedding <=> ip.embedding
+  limit p_count;
+$$;

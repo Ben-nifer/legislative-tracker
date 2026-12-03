@@ -7,7 +7,9 @@
 --   3. topic_contrast_candidates(): chip candidates scored by topic contrast against a
 --      prototype (topic description vector blended with the centroid of its tagged items)
 --   4. near_duplicate_pairs(): visible-slot near-duplicate suppression
---   5. ranking_config v3 (active; v2 kept for rollback)
+--   5. item_stage_meta(): the metadata card labels need (chambers passed, at the
+--      executive, dead reason, sent to the states, constitutional amendment)
+--   6. ranking_config v3 (active; v2 kept for rollback)
 -- Scoring stays in src/lib/ranking/score.ts (topicRelevance). Party and stance are never read.
 -- Rollback: `update ranking_config set active = (note like 'v2 %')` — v2 never calls these
 -- functions; they and the column can stay.
@@ -26,6 +28,39 @@ alter table content_items add column if not exists search_tsv tsvector
 create index if not exists content_items_search_tsv_idx on content_items using gin (search_tsv);
 
 -- ============================================================
+-- STAGE METADATA FOR CARD LABELS (src/lib/feed/display.ts, Government Expert review B2/B3)
+-- Only the keys the labels read; null when an item has none (every NYC item), so
+-- widget_cache items stay small.
+-- ============================================================
+
+create or replace function stage_meta_of(p_metadata jsonb)
+returns jsonb
+language sql
+immutable
+as $$
+  select nullif(jsonb_strip_nulls(jsonb_build_object(
+    'chambers_passed', case when jsonb_array_length(coalesce(p_metadata->'chambers_passed', '[]'::jsonb)) > 0
+                            then p_metadata->'chambers_passed' end,
+    'at_executive', case when p_metadata->'at_executive' = 'true'::jsonb then p_metadata->'at_executive' end,
+    'dead_reason', p_metadata->'dead_reason',
+    'sent_to_states', case when p_metadata->'sent_to_states' = 'true'::jsonb then p_metadata->'sent_to_states' end,
+    'constitutional_amendment', case when p_metadata->'constitutional_amendment' = 'true'::jsonb then p_metadata->'constitutional_amendment' end
+  )), '{}'::jsonb);
+$$;
+
+-- Live items that carry any of those keys (the precompute attaches them to every widget item)
+create or replace function item_stage_meta()
+returns table (id uuid, stage_meta jsonb)
+language sql
+stable
+set search_path = public
+as $$
+  select ci.id, stage_meta_of(ci.metadata)
+  from content_items ci
+  where not ci.is_dead and stage_meta_of(ci.metadata) is not null;
+$$;
+
+-- ============================================================
 -- 2. TYPED INTERESTS: vector ∪ lexical candidates
 -- p_lexical_text: the phrase's topic text minus "law/bill/legislation…" words (TS does
 -- the cleanup; null = no lexical part). Lexemes come from Postgres' english stemmer, so
@@ -33,6 +68,9 @@ create index if not exists content_items_search_tsv_idx on content_items using g
 -- lexical_title / lexical_all = share of the phrase's lexemes in the title / anywhere.
 -- Lexical candidates need at least p_lexical_min_coverage; the gate itself is in TS.
 -- ============================================================
+
+-- Return type changed during the sprint (stage_meta added); drop so this stays re-runnable
+drop function if exists interest_candidates(text, text, integer, double precision, text[], text, text, text, double precision);
 
 create or replace function interest_candidates(
   p_phrase text,
@@ -48,7 +86,8 @@ create or replace function interest_candidates(
 returns table (
   id uuid, item_type text, title text, jurisdiction_level text, stage text,
   url text, legislation_id uuid, last_activity_at timestamptz, next_event_at timestamptz,
-  similarity double precision, lexical_title double precision, lexical_all double precision
+  similarity double precision, lexical_title double precision, lexical_all double precision,
+  stage_meta jsonb
 )
 language plpgsql
 volatile  -- set_config below
@@ -139,7 +178,8 @@ begin
     select ci.id, ci.item_type, ci.title, ci.jurisdiction_level, ci.stage, ci.url, ci.legislation_id,
            ci.last_activity_at, ci.next_event_at,
            1 - (ce.embedding <=> query_embedding),
-           coalesce(l.t_cov, 0), coalesce(l.a_cov, 0)
+           coalesce(l.t_cov, 0), coalesce(l.a_cov, 0),
+           stage_meta_of(ci.metadata)
     from ids
     join content_items ci on ci.id = ids.id and not ci.is_dead
     join content_embeddings ce on ce.content_item_id = ci.id and ce.model = p_model
@@ -227,7 +267,7 @@ as $$
 $$;
 
 -- ============================================================
--- 5. RANKING_CONFIG v3: v2 weights (D24, D25 unchanged) + params.retrieval.
+-- 6. RANKING_CONFIG v3: v2 weights (D24, D25 unchanged) + params.retrieval.
 -- Keep in sync with RETRIEVAL_V3 in src/lib/ranking/retrieval.ts (a unit test checks).
 -- ============================================================
 
@@ -266,6 +306,9 @@ grant execute on function interest_candidates(text, text, integer, double precis
 
 revoke all on function topic_contrast_candidates(uuid, text, integer, double precision) from public, anon, authenticated;
 grant execute on function topic_contrast_candidates(uuid, text, integer, double precision) to service_role;
+
+revoke all on function item_stage_meta() from public, anon, authenticated;
+grant execute on function item_stage_meta() to service_role;
 
 revoke all on function near_duplicate_pairs(uuid[], text, double precision) from public, anon, authenticated;
 grant execute on function near_duplicate_pairs(uuid[], text, double precision) to service_role;

@@ -3,6 +3,7 @@ import { EMBEDDING_MODEL } from '../embeddings/voyage'
 import { type RankingConfig, loadRankingConfig } from './config'
 import { type LegislatorItems, type Legislator, rankActivePoliticians } from './politicians'
 import { lexicalText } from './retrieval'
+import { type StageMeta, stageMetaFrom } from '../feed/display'
 import {
   type ItemFields,
   type RankInput,
@@ -62,6 +63,30 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return results
 }
 
+// Card-label metadata for state/federal items (030 item_stage_meta). Older DBs without
+// the function just get no labels metadata.
+async function loadStageMeta(supabase: SupabaseClient): Promise<Map<string, StageMeta>> {
+  const out = new Map<string, StageMeta>()
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase.rpc('item_stage_meta').order('id').range(from, from + PAGE_SIZE - 1)
+    if (error) {
+      console.warn(`item_stage_meta unavailable: ${error.message}`)
+      return out
+    }
+    for (const r of (data ?? []) as { id: string; stage_meta: Record<string, unknown> | null }[]) {
+      const meta = stageMetaFrom(r.stage_meta)
+      if (meta) out.set(r.id, meta)
+    }
+    if (!data || data.length < PAGE_SIZE) return out
+  }
+}
+
+// Spread into an item: `stageMeta` only when the item has any (keeps widget_cache small)
+function withStageMeta(metadata: Record<string, unknown> | null | undefined): { stageMeta?: StageMeta } {
+  const meta = stageMetaFrom(metadata)
+  return meta ? { stageMeta: meta } : {}
+}
+
 export async function loadRankInputs(supabase: SupabaseClient, config: RankingConfig): Promise<RankInput[]> {
   const e = config.params.engagement
   const rows: Record<string, unknown>[] = []
@@ -84,7 +109,9 @@ export async function loadRankInputs(supabase: SupabaseClient, config: RankingCo
     rows.push(...(data ?? []))
     if (!data || data.length < PAGE_SIZE) break
   }
+  const stageMeta = await loadStageMeta(supabase)
   return rows.map((r) => ({
+    ...(stageMeta.has(r.id as string) ? { stageMeta: stageMeta.get(r.id as string) } : {}),
     id: r.id as string,
     itemType: r.item_type as string,
     title: r.title as string,
@@ -194,6 +221,7 @@ export async function rankInterestWidget(
       lastActivityAt: r.last_activity_at as string,
       nextEventAt: (r.next_event_at as string | null) ?? null,
       primarySponsorId: sponsor!(r.id as string),
+      ...withStageMeta(r.stage_meta as Record<string, unknown> | null),
     },
     similarity: r.similarity as number,
     tagged: false,

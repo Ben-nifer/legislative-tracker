@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { WidgetItem } from '../ranking/score'
 import { resolveInterest, type ScheduleTask } from '../embeddings/interests'
-import { contextLabel, itemHref, statusLabel, typeLabel } from './display'
+import { type StageMeta, contextLabel, itemHref, stageMetaFrom, statusLabel, typeLabel } from './display'
 import { readableTitle } from '../display/titles'
 import { impressionRows, insertImpressions, type ImpressionLog } from './impressions'
 import { getCoverage, type Coverage } from '../onboarding/data/coverage'
@@ -44,6 +44,11 @@ interface ListItemRow {
   next_event_at: string | null
   last_activity_at: string
   jurisdiction_level: string | null
+  chambers_passed?: unknown
+  at_executive?: unknown
+  dead_reason?: unknown
+  sent_to_states?: unknown
+  constitutional_amendment?: unknown
 }
 
 type RawItem = {
@@ -55,13 +60,16 @@ type RawItem = {
   legislationId: string | null
   nextEventAt: string | null
   jurisdictionLevel: string | null // stage labels depend on the level (display.ts)
+  stageMeta?: StageMeta // chambers passed, at the executive, dead reason… (state/federal)
   label?: string | null
   personal?: boolean
   score?: number // shared widgets only; Tracked and Friend activity aren't scored
   signals?: WidgetItem['signals']
 }
 
-const LIST_COLUMNS = 'id, title, item_type, stage, url, legislation_id, next_event_at, last_activity_at, jurisdiction_level'
+// Stage-label keys of metadata only (display.ts StageMeta), not the whole document. One literal so supabase-js can type it.
+const LIST_COLUMNS =
+  'id, title, item_type, stage, url, legislation_id, next_event_at, last_activity_at, jurisdiction_level, chambers_passed:metadata->chambers_passed, at_executive:metadata->at_executive, dead_reason:metadata->>dead_reason, sent_to_states:metadata->sent_to_states, constitutional_amendment:metadata->constitutional_amendment'
 
 const fromListRow = (r: ListItemRow): RawItem => ({
   id: r.id,
@@ -72,6 +80,7 @@ const fromListRow = (r: ListItemRow): RawItem => ({
   legislationId: r.legislation_id,
   nextEventAt: r.next_event_at,
   jurisdictionLevel: r.jurisdiction_level,
+  stageMeta: stageMetaFrom(r as unknown as Record<string, unknown>),
 })
 
 const fromWidgetItem = (i: WidgetItem): RawItem => ({
@@ -83,6 +92,7 @@ const fromWidgetItem = (i: WidgetItem): RawItem => ({
   legislationId: i.legislationId,
   nextEventAt: i.nextEventAt,
   jurisdictionLevel: i.jurisdictionLevel ?? null,
+  stageMeta: i.stageMeta,
   score: i.score,
   signals: i.signals,
 })
@@ -375,10 +385,10 @@ export async function getFeed(service: SupabaseClient, ctx: FeedContext, opts: G
       return {
         id: i.id,
         typeLabel: typeLabel(i.itemType),
-        statusLabel: statusLabel(i.stage, i.itemType, i.jurisdictionLevel),
+        statusLabel: statusLabel(i.stage, i.itemType, i.jurisdictionLevel, i.stageMeta),
         // AI headline first; else the official title with its boilerplate removed (sprint B4)
         title: leg?.headline ?? readableTitle(i.title, i.itemType),
-        label: i.label ?? contextLabel(i, now),
+        label: i.label ?? contextLabel(i, now, i.stageMeta),
         personal: !!i.personal,
         href: itemHref({ legislationSlug: leg?.slug ?? null, url: i.url }),
         isNew,
