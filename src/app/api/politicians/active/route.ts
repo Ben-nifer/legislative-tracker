@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ACTIVE_POLITICIANS_KEY } from '@/lib/ranking/precompute'
 import { type ActivePolitician, interleaveBodies } from '@/lib/ranking/politicians'
+import { partyLabel } from '@/lib/display/party'
 
 // Onboarding S3 "Active in your jurisdictions" (recommendations-planv1.2.md §6.7).
 // Reads the list the 15-minute precompute caches. Open to guests.
@@ -77,7 +78,15 @@ export async function GET(request: Request) {
   const candidates = ((cached?.items ?? []) as ActivePolitician[]).filter(
     (p) => !excluded.has(p.legislatorId) && bodies.has(p.legislatureId) && (p.legislatureId === councilId || p.score > 0)
   )
-  const politicians = interleaveBodies(candidates, limit ?? LIMIT)
+  const ranked = interleaveBodies(candidates, limit ?? LIMIT)
+
+  // Party is added here, after ranking, for the card label only (review 3.5); the
+  // precompute never reads it. A failed lookup just leaves the label off.
+  const { data: parties } = ranked.length
+    ? await supabase.from('legislators').select('id, party').in('id', ranked.map((p) => p.legislatorId))
+    : { data: [] }
+  const partyById = new Map((parties ?? []).map((r) => [r.id as string, partyLabel(r.party as string | null)]))
+  const politicians = ranked.map((p) => ({ ...p, party: partyById.get(p.legislatorId) ?? null }))
 
   return NextResponse.json(
     {

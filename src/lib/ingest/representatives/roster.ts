@@ -115,21 +115,8 @@ export function districtLabel(body: Body, district: string | null): string {
 // Party (brief §2.2): one noun, the first-listed ballot line
 // ---------------------------------------------------------------------------
 
-const PARTY_NOUNS: Record<string, string> = {
-  democratic: 'Democrat',
-  democrat: 'Democrat',
-  republican: 'Republican',
-  'working families': 'Working Families',
-  conservative: 'Conservative',
-  independent: 'Independent',
-  independence: 'Independence',
-}
-
-export function partyLabel(raw: string | null | undefined): string | null {
-  const first = raw?.split('/')[0]?.trim()
-  if (!first) return null
-  return PARTY_NOUNS[first.toLowerCase()] ?? first
-}
+export { partyLabel } from '../../display/party'
+import { partyLabel } from '../../display/party'
 
 // ---------------------------------------------------------------------------
 // Slugs: name + body, so they never collide with council members (the Legistar

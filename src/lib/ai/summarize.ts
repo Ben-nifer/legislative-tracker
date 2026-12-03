@@ -2,31 +2,20 @@ import Anthropic from '@anthropic-ai/sdk'
 
 const client = new Anthropic()
 
-/**
- * Generates a plain-language AI summary, a short card headline, and assigns
- * topic slugs — all in a single Haiku call for cost efficiency.
- */
-export async function generateSummaryAndTopics(
-  title: string,
-  officialSummary: string | null,
-  availableTopics: { name: string; slug: string }[]
-): Promise<{ summary: string | null; shortSummary: string | null; topicSlugs: string[]; error?: string }> {
-  if (!process.env.ANTHROPIC_API_KEY) return { summary: null, shortSummary: null, topicSlugs: [], error: 'ANTHROPIC_API_KEY not set' }
+export type SummaryLevel = 'city' | 'state' | 'federal'
 
-  const content = officialSummary
-    ? `Title: ${title}\n\nOfficial summary: ${officialSummary.slice(0, 1000)}`
-    : `Title: ${title}`
+const BODY: Record<SummaryLevel, string> = {
+  city: 'NYC Council',
+  state: 'New York State Legislature',
+  federal: 'U.S. Congress',
+}
 
+// Pure, so the wording is unit-tested. Council items always fit a topic; state and
+// federal bills often don't, so they may get none (Government Expert review 4.6).
+export function summaryPrompt(content: string, availableTopics: { name: string; slug: string }[], level: SummaryLevel = 'city'): string {
   const topicList = availableTopics.map((t) => `- ${t.name} (slug: ${t.slug})`).join('\n')
-
-  try {
-    const message = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 420,
-      messages: [
-        {
-          role: 'user',
-          content: `Summarize this NYC Council legislation for everyday New Yorkers and assign topics.
+  const topicRule = level === 'city' ? 'Pick 1–3 topics from this list only:' : 'Pick 0–3 topics from this list only. Pick none if no topic fits.'
+  return `Summarize this ${BODY[level]} legislation for everyday New Yorkers and assign topics.
 
 ${content}
 
@@ -34,13 +23,34 @@ ${content}
 
 2. Write a short headline in 5–10 words using plain language. No punctuation at the end.
 
-3. Pick 1–3 topics from this list only:
+3. ${topicRule}
 ${topicList}
 
 Respond with valid JSON only:
-{"summary":"...","short_summary":"...","topic_slugs":["slug-1"]}`,
-        },
-      ],
+{"summary":"...","short_summary":"...","topic_slugs":["slug-1"]}`
+}
+
+/**
+ * Generates a plain-language AI summary, a short card headline, and assigns
+ * topic slugs — all in a single Haiku call for cost efficiency.
+ */
+export async function generateSummaryAndTopics(
+  title: string,
+  officialSummary: string | null,
+  availableTopics: { name: string; slug: string }[],
+  level: SummaryLevel = 'city'
+): Promise<{ summary: string | null; shortSummary: string | null; topicSlugs: string[]; error?: string }> {
+  if (!process.env.ANTHROPIC_API_KEY) return { summary: null, shortSummary: null, topicSlugs: [], error: 'ANTHROPIC_API_KEY not set' }
+
+  const content = officialSummary
+    ? `Title: ${title}\n\nOfficial summary: ${officialSummary.slice(0, 1000)}`
+    : `Title: ${title}`
+
+  try {
+    const message = await client.messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 420,
+      messages: [{ role: 'user', content: summaryPrompt(content, availableTopics, level) }],
     })
 
     const block = message.content[0]

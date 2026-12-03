@@ -6,6 +6,7 @@ import type { RepresentativeCard } from '@/lib/onboarding/data/representatives'
 import { ComingSoonPill } from '../WidgetSection'
 import type { PoliticianInfo } from './types'
 import { officeLine } from './format'
+import { partyLabel } from '@/lib/display/party'
 
 // S3 (spec §S3 v1.2, design export). Following someone adds their own section.
 // Order is by level, never by party; party is a text label only.
@@ -16,6 +17,7 @@ interface ActiveRow {
   district: string | null
   title?: string | null
   photoUrl: string | null
+  party?: string | null
   reason: string | null
 }
 
@@ -38,7 +40,7 @@ function PersonCard({ info, followed, onToggle }: { info: PoliticianInfo; follow
       <Avatar src={info.photoUrl} name={info.name} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[15px] font-semibold">{info.name}</span>
-        <span className="text-[13px] text-civic-muted">{[info.office, info.party].filter(Boolean).join(' · ')}</span>
+        <span className="text-[13px] text-civic-muted">{[info.office, partyLabel(info.party)].filter(Boolean).join(' · ')}</span>
         {info.reason && <span className="text-xs font-semibold text-civic-badge-ink">{info.reason}</span>}
       </div>
       <button
@@ -127,7 +129,7 @@ export default function StepPoliticians({
     id: a.legislatorId,
     name: a.fullName,
     office: officeLine(a.title, a.district),
-    party: null,
+    party: a.party ?? null, // display only (review 3.5)
     photoUrl: a.photoUrl,
     reason: a.reason,
   }))

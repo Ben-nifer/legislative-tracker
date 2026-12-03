@@ -10,5 +10,7 @@ const DISTRICT_PREFIX: Record<string, string> = {
 export function officeLine(title: string | null | undefined, district: string | number | null): string {
   const office = title || 'Council Member'
   if (district == null || district === '') return office
-  return `${office} · ${DISTRICT_PREFIX[office] ?? 'Council District'} ${district}`
+  // The Council fallback is only for council members; another office without a prefix reads alone (review 3.3)
+  const prefix = DISTRICT_PREFIX[office] ?? (office === 'Council Member' ? 'Council District' : null)
+  return prefix ? `${office} · ${prefix} ${district}` : office
 }
