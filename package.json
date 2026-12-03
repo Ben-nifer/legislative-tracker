@@ -19,7 +19,8 @@
     "db:verify": "bash scripts/dev/local-db.sh verify",
     "db:env": "bash scripts/dev/local-db.sh env",
     "rank:local": "bash scripts/dev/with-local-env.sh tsx scripts/rank-widgets.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e": "bash scripts/dev/with-local-env.sh node e2e/smoke.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",

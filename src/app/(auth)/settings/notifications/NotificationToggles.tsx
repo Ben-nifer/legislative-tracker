@@ -21,24 +21,30 @@ function Toggle({
   onToggle: () => void
   label: string
 }) {
+  // The button is a 44px tap target (PLAN B2); the switch drawn inside stays 44×24
   return (
     <button
+      type="button"
       onClick={onToggle}
       disabled={pending}
       aria-pressed={enabled}
       aria-label={label}
-      className={[
-        'relative h-6 w-11 shrink-0 rounded-full border-2 transition-colors duration-200',
-        enabled ? 'border-accent bg-accent' : 'border-line-strong bg-pill',
-        pending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
-      ].join(' ')}
+      className={['flex h-11 w-11 shrink-0 items-center', pending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'].join(' ')}
     >
       <span
+        aria-hidden="true"
         className={[
-          'absolute top-0.5 h-4 w-4 rounded-full bg-surface shadow transition-transform duration-200',
-          enabled ? 'left-[18px]' : 'left-0.5',
+          'relative h-6 w-11 rounded-full border-2 transition-colors duration-200',
+          enabled ? 'border-accent bg-accent' : 'border-line-strong bg-pill',
         ].join(' ')}
-      />
+      >
+        <span
+          className={[
+            'absolute top-0.5 h-4 w-4 rounded-full bg-surface shadow transition-transform duration-200',
+            enabled ? 'left-[18px]' : 'left-0.5',
+          ].join(' ')}
+        />
+      </span>
     </button>
   )
 }

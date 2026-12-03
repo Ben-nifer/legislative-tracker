@@ -24,7 +24,7 @@ export function initials(name: string): string {
 
 // Photo, falling back to initials when there is none or it fails to load.
 // Decorative by default (the name is printed next to it); pass `label` when
-// the avatar stands alone.
+// the avatar stands alone. Decorative initials are CSS-generated content.
 export function Avatar({
   src,
   name,
@@ -54,8 +54,12 @@ export function Avatar({
       {showPhoto ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="h-full w-full object-cover" onError={() => setFailed(true)} />
-      ) : (
+      ) : label ? (
         initials(name) || '?'
+      ) : (
+        // Decorative: drawn by CSS, not a text node, so a control wrapping the avatar
+        // (e.g. the account menu) keeps its visible label = accessible name (WCAG 2.5.3)
+        <span data-initials={initials(name) || '?'} className="before:content-[attr(data-initials)]" />
       )}
     </span>
   )

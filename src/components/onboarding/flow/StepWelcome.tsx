@@ -35,7 +35,7 @@ export default function StepWelcome({
       {!signedIn && (
         <p className="m-0 mt-1 text-center text-sm text-civic-muted">
           Already have an account?{' '}
-          <button type="button" onClick={onSignIn} className="px-1 py-2 text-sm font-semibold text-civic-accent">
+          <button type="button" onClick={onSignIn} className="min-h-11 px-2 py-2 text-sm font-semibold text-civic-accent">
             Sign in
           </button>
         </p>

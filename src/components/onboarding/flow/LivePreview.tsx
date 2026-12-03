@@ -53,11 +53,14 @@ export function PreviewPeek({ feed, countLabel, onOpen }: { feed: FeedResponse |
     <button
       type="button"
       onClick={onOpen}
-      aria-label="Expand your feed preview"
+      // No aria-label: the name must include the visible text (WCAG 2.5.3 label in name)
       className="flex w-full flex-col gap-1.5 rounded-[14px] border border-civic-border bg-civic-surface px-3.5 py-3 text-left text-civic-ink"
     >
       <span className="flex w-full items-center justify-between gap-2">
-        <span aria-live="polite" className="text-[13px] font-bold text-civic-accent">{countLabel || 'Your feed so far'}</span>
+        <span className="text-[13px] font-bold text-civic-accent">
+          <span className="sr-only">Expand your feed preview: </span>
+          <span aria-live="polite">{countLabel || 'Your feed so far'}</span>
+        </span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-civic-muted">
           <path d="M18 15l-6-6-6 6" />
         </svg>

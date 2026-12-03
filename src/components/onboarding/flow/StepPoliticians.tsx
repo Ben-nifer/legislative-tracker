@@ -48,7 +48,7 @@ function PersonCard({ info, followed, onToggle }: { info: PoliticianInfo; follow
         aria-pressed={followed}
         aria-label={`${followed ? 'Unfollow' : 'Follow'} ${info.name}`}
         onClick={onToggle}
-        className={`h-10 min-w-[92px] flex-none rounded-full border-[1.5px] border-civic-accent text-sm font-semibold ${
+        className={`h-11 min-w-[92px] flex-none rounded-full border-[1.5px] border-civic-accent text-sm font-semibold ${
           followed ? 'bg-civic-accent text-white' : 'bg-civic-surface text-civic-accent'
         }`}
       >

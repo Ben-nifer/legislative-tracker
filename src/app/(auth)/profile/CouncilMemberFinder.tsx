@@ -115,7 +115,7 @@ export default function CouncilMemberFinder({
           </p>
           <button
             onClick={() => setShowLookup(true)}
-            className="inline-flex items-center gap-2 rounded-tile bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
+            className="inline-flex min-h-11 items-center gap-2 rounded-tile bg-accent px-4 py-2 text-sm md:min-h-9 font-medium text-on-accent transition-colors hover:bg-accent-hover"
           >
             <Search size={14} /> Find My Council Member
           </button>

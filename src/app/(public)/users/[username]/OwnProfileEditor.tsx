@@ -71,7 +71,7 @@ export default function OwnProfileEditor({
     return (
       <button
         onClick={() => setIsEditing(true)}
-        className="flex items-center gap-1.5 rounded-tile border border-line bg-surface px-3 py-1.5 text-sm text-ink transition-colors hover:border-line-strong hover:text-ink"
+        className="flex min-h-11 items-center gap-1.5 rounded-tile border border-line bg-surface px-3 py-1.5 text-sm md:min-h-9 text-ink transition-colors hover:border-line-strong hover:text-ink"
       >
         <Pencil size={13} /> Edit Profile
       </button>

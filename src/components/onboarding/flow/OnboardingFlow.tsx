@@ -312,7 +312,7 @@ export default function OnboardingFlow({ data }: { data: FlowData }) {
         <button type="button" onClick={next} disabled={leaving} className="h-[54px] rounded-[14px] bg-civic-accent text-[17px] font-semibold text-white disabled:opacity-60">
           {nextLabel}
         </button>
-        <button type="button" onClick={explore} className="min-h-9 text-sm font-semibold text-civic-ink underline">
+        <button type="button" onClick={explore} className="min-h-11 text-sm font-semibold text-civic-ink underline">
           Explore my feed
         </button>
       </div>
