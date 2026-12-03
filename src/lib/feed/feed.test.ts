@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contextLabel, itemHref, statusLabel, typeLabel } from './display'
+import { contextLabel, itemHref, stageMetaFrom, statusLabel, typeLabel } from './display'
 import { previewCountLabel } from './announce'
 import { contextFromGuest } from './context'
 import { isPopular } from './getFeed'
@@ -49,6 +49,30 @@ describe('card labels', () => {
     expect(statusLabel('hearing_scheduled', 'bill', 'state')).toBe('Committee vote scheduled')
     expect(statusLabel('hearing_scheduled', 'bill', 'federal')).toBe('Committee meeting scheduled')
     expect(statusLabel('dead', 'bill', 'federal')).toBe('Closed')
+  })
+
+  it('says why a closed item closed (review 2.6)', () => {
+    expect(statusLabel('dead', 'bill', 'state', { deadReason: 'session_ended' })).toBe('Session ended')
+    expect(statusLabel('dead', 'bill', 'federal', { deadReason: 'congress_ended' })).toBe('Session ended')
+    expect(statusLabel('dead', 'bill', 'state', { deadReason: 'did_not_pass' })).toBe('Did not pass')
+    expect(statusLabel('dead', 'bill', 'city', { deadReason: 'withdrawn' })).toBe('Withdrawn')
+    expect(statusLabel('dead', 'bill', 'state', { deadReason: 'something_new' })).toBe('Closed')
+  })
+
+  it('words constitutional amendments (review 4.7)', () => {
+    expect(statusLabel('passed_chamber', 'bill', 'federal', { chambersPassed: ['house', 'senate'], sentToStates: true })).toBe('Sent to the states')
+    expect(
+      statusLabel('passed_chamber', 'bill', 'state', { chambersPassed: ['senate', 'assembly'], constitutionalAmendment: true })
+    ).toBe('Passed both houses (1st of 2 votes)')
+  })
+
+  it('reads stage metadata from content_items.metadata', () => {
+    expect(stageMetaFrom(null)).toBeUndefined()
+    expect(stageMetaFrom({ legistar_id: 1 })).toBeUndefined()
+    expect(stageMetaFrom({ chambers_passed: [], at_executive: false })).toBeUndefined()
+    expect(
+      stageMetaFrom({ chambers_passed: ['senate', 3], at_executive: true, dead_reason: 'withdrawn', sent_to_states: true, constitutional_amendment: true })
+    ).toEqual({ chambersPassed: ['senate'], atExecutive: true, deadReason: 'withdrawn', sentToStates: true, constitutionalAmendment: true })
   })
 
   it('says which body passed it in the context label', () => {
