@@ -17,12 +17,6 @@ export const LEVEL_LIVE_MIN = 50
 export const NY_SOURCE_SLUG = 'ny-legislature'
 export const CONGRESS_SOURCE_SLUG = 'us-congress'
 
-// NY sponsors are matched by chamber + district (the Open Legislation member
-// object has districtCode but no OpenStates or bioguide ID). A seat change
-// moves the key to the new member on the next seed run.
-export const nySeatExternalId = (chamber: 'senate' | 'assembly', district: string | number) =>
-  `${chamber}:${Number(district)}`
-
 function lit(value: string | null | undefined): string {
   if (value == null) return 'null'
   return `'${value.replace(/'/g, "''")}'`
@@ -118,10 +112,7 @@ export function migration029(snapshot: RosterSnapshot): string {
   const ny = members.filter((m) => m.body === 'ny-senate' || m.body === 'ny-assembly')
   const us = members.filter((m) => m.bioguideId)
 
-  const nyIds = ny.flatMap((m) => {
-    const chamber = m.body === 'ny-senate' ? 'senate' : 'assembly'
-    return [nySeatExternalId(chamber, m.district!), ...(m.openstatesId ? [m.openstatesId] : [])].map((id) => [id, m.slug])
-  })
+  const nyIds = ny.flatMap((m) => (m.openstatesId ? [[m.openstatesId, m.slug]] : []))
   const usIds = us.map((m) => [m.bioguideId!, m.slug])
 
   const values = (rows: string[][]) => rows.map(([id, slug]) => `  (${lit(id)}, ${lit(slug)})`).join(',\n')
@@ -167,8 +158,10 @@ as $$
 $$;
 
 -- ------------------------------------------------------------
--- NY Legislature people: "senate:{district}" / "assembly:{district}" (what the
--- adapter reads from a sponsor's districtCode) and the OpenStates person ID
+-- NY Legislature people: the OpenStates person ID. Credit follows the person,
+-- never the seat: the adapter matches each Open Legislation sponsor (memberId,
+-- shortName, district) to a roster member and emits that member's OpenStates ID;
+-- an unmatched sponsor (e.g. a former member) gets no person link.
 -- ------------------------------------------------------------
 insert into legislator_external_ids (source_id, external_id, legislator_id)
 select s.id, v.external_id, l.id
@@ -180,14 +173,12 @@ cross join sources s
 where s.slug = ${lit(NY_SOURCE_SLUG)}
 on conflict (source_id, external_id) do update set legislator_id = excluded.legislator_id;
 
--- A seat left vacant: its key no longer points at the former member
+-- Seat-keyed IDs ("senate:26") from an earlier draft would credit a seat's
+-- current holder with a former member's bills: never keep them
 delete from legislator_external_ids e
 using sources s
 where e.source_id = s.id and s.slug = ${lit(NY_SOURCE_SLUG)}
-  and e.external_id ~ '^(senate|assembly):'
-  and e.external_id not in (
-${ny.map((m) => `    ${lit(nySeatExternalId(m.body === 'ny-senate' ? 'senate' : 'assembly', m.district!))}`).join(',\n')}
-  );
+  and e.external_id ~ '^(senate|assembly):';
 
 -- ------------------------------------------------------------
 -- Congress people: bioguide IDs (Congress.gov sponsors[].bioguideId)

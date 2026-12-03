@@ -11,7 +11,7 @@ import type { NormalizedItem, PersonRole, SourceAdapter, Stage } from '../types'
 //   F1 sponsored by a NYC member: the 2 U.S. Senators or a Representative of a
 //      district touching NYC (NY-3, NY-5 … NY-16); all 8 types
 //   F2 an HR/S/HJRES/SJRES that passed a chamber, became law or was vetoed
-//   F3 its title or CRS summary mentions NYC (MTA, Port Authority, 9/11, Gateway…)
+//   F3 its title or CRS summary mentions NYC (MTA, Port Authority, 9/11 health and compensation programs, Gateway…)
 // Cosponsorships alone never admit a bill. Companion bills are NOT merged.
 //
 // Cost: lists are free-ish (250 per page); each admitted bill costs 2–4 requests
@@ -107,14 +107,16 @@ const NYC_TERMS = [
   /\bMetropolitan Transportation Authority\b/i,
   /\bPort Authority of New York and New Jersey\b/i,
   /\bWorld Trade Center\b/i,
-  /\bSeptember 11(th)?\b/i,
-  /\b9\/11\b/,
+  // Not the bare date (review B4): "Post-9/11 GI Bill", AUMF and homeland-security bills mention it
+  /\bWorld Trade Center Health Program\b/i,
+  /\bSeptember 11th Victim Compensation Fund\b/i,
+  /\b9\/11 (responders?|survivors?|first responders?|Victim Compensation Fund)\b/i,
   /\bGateway (Program|Project|tunnel)\b/i,
   /\bHudson River tunnel/i,
   /\bGovernors Island\b/i,
   /\bStatue of Liberty\b/i,
   /\bEllis Island\b/i,
-  /\bStonewall\b/i,
+  /\bStonewall (National Monument|Inn)\b/i, // not "Stonewall Jackson" base renamings
   /\bBrooklyn Navy Yard\b/i,
   /\bRikers\b/i,
 ]
