@@ -647,6 +647,50 @@ Built to the **v1.1** Phase 2 scope, before v1.2 landed. The v1.2 additions to P
 
 **Left open:** 180-day retention and the daily click-through rollup (build with the Phase 5 signal panel); the §9 p95 load test on a 300k-item synthetic table; attributing stance/bookmark/follow clicks.
 
+### Sprint 2026-12 — Retrieval v3 (Phase 5 tuning, part 1) ✅ (2026-12-03)
+
+Plan, owners and success bars: `docs/sprint-2026-12/PLAN.md` (objective C). Eval method and full results: `docs/engineering/recs-eval-2026-12.md`.
+
+**Shipped:**
+- **Offline eval harness** (`scripts/eval/recs/`, `npm run eval:recs`): 67 queries (topic chips, typed phrases, place-scoped phrases, 5 "no good match"), 715 graded judgments (0/1/2 rubric from the Government Expert). Reports nDCG@10, P@5, junk in the visible top 5, no-match correctness, near-duplicate rate and latency. `--parity` checks that the SQL path returns the same candidates as the eval; `--pool` lists unjudged items.
+- **Retrieval v3** (migration 030, `src/lib/ranking/retrieval.ts`, `score.ts` `topicRelevance`):
+  - Hybrid retrieval for typed interests: vector nearest neighbours plus lexical matches from a stemmed `search_tsv` column (title A, summary B), gated by word coverage.
+  - An adaptive similarity floor (absolute + relative to the best match, lower for place-scoped phrases).
+  - Topic chips scored by contrast against a prototype (topic description vector blended with the centroid of its tagged items, minus the mean prototype), so generic hearing titles stop qualifying for every topic.
+  - Near-duplicate suppression in visible slots (cosine ≥ 0.95).
+  - All parameters live in `ranking_config` v3 (v2 weights unchanged).
+- **Results, real query vectors, 27 queries (v2 → v3):**
+  - nDCG@10 0.459 → 0.838 (+83%).
+  - P@5 0.445 → 0.836.
+  - Junk in the visible top 5: 70 → 21 (−70%).
+  - No-match correct: 3/5 → 4/5.
+  - Near-duplicate widgets: 26% → 4%.
+  - Worst single-query change: −0.076 (Animals).
+  - 0 unjudged items in any top 10. Function latency (local): median 29 ms, p95 89 ms.
+  - Re-run on the merged branch: identical numbers, and `--parity` shows 0 differences.
+- **Stage metadata reaches the cards:** `item_stage_meta()` and `interest_candidates.stage_meta` carry chambers passed, awaiting the executive, dead reason, sent to the states and NY constitutional amendments into `widget_cache` and the feed labels (Government Expert review B2/B3, 4.7).
+- **Final topic list** (migration 031): 6 duplicate pairs merged into the larger member, 9 renames, 3 new chips (Criminal Justice, Consumer Protection, Animals), and a hidden "Street Names & Honors" topic. `match_phrase_topics` never suggests a hidden topic. `TOPIC_DESCRIPTIONS` holds the brief's embedding text for all 25 slugs.
+- **Applied to live 2026-12-03** with your approval, after QA:
+  - **030:** v3 is active, v2 is kept; `search_tsv` is filled for all 9,247 items; the 5 functions are service-role only.
+  - **031:** 25 topics (24 chips + 1 hidden); 0 item tags lost (11,392 → 11,346 because 46 items carried both halves of a pair); all 4 follows kept.
+  - **Backup:** the pre-031 snapshot is in schema `backup_2026_12`.
+
+**Decisions made during the build:**
+- **Gate:** shipped only because v3 clears the bar: ≥ 10% relative nDCG@10, ≥ 30% less junk, no query down by more than 0.10 (M4).
+- **Single judge:** the judgments come from one judge, and the parameters were tuned on the same queries, so the numbers are optimistic. A held-out set and a second judge are open.
+- **Party and stance:** never read by retrieval or scoring. Party is added to politician cards after ranking, for display only.
+- **Deferred:** a boilerplate-free embedding text, which needs a Voyage re-embed. It is built but not measured.
+
+**Rollback:** `update ranking_config set active = (note like 'v2 %')`. v2 never calls the new functions. 031 is not automatically reversible: restore it from `backup_2026_12`.
+
+**Left open:**
+1. The 3 new topics and the hidden topic have **no embeddings and no tagged items** yet.
+   - The next `embed-content` run on this branch's code embeds them from `TOPIC_DESCRIPTIONS`.
+   - Re-tag existing items against the new list (summarizer topics only) before those chips are promoted (review 4.5). This needs the Anthropic key.
+2. Until this branch deploys, don't press "Seed topics" in the old admin page: its list would re-create the merged-away slugs.
+3. Drop `backup_2026_12` once 031 is confirmed in production.
+4. A second judge and a held-out query set.
+
 ---
 
 ## 15. Research notes: measuring importance

@@ -11,9 +11,24 @@
 
 > **Active work:** We're implementing **`recommendations-planv1.2.md`** phase by phase (content layer → embeddings → shared ranking → feed widgets → tuning). It builds on **`onboarding-spec.md`**; the screens and home-widget build is planned in **`onboarding-build-planv1.1.md`**. Read them before working on onboarding, the home feed, `src/lib/ingest/`, or anything touching `content_items`. Decisions marked [DECIDED] there are final; ask before deciding anything the plan doesn't cover.
 >
+> **Sprint 2026-12** (state/federal data, app-wide design system, retrieval v3) is planned in `docs/sprint-2026-12/PLAN.md`; 030–031 are live, **028–029 wait until this branch is deployed** (PLAN M6).
+>
 > **Progress lives in the plans' Done logs** (recommendations plan §14, build plan §13). Read it first to see which phases are finished and what was decided during each build. When you finish a phase, add a short entry there before committing: what shipped, decisions made that the plan didn't cover, and anything left open. Never apply a migration to Supabase without the user's explicit approval.
 
-### Core Value Proposition
+### Docs & workflow (read before changing code)
+
+| Need | Read / run |
+|------|-----------|
+| How the pieces fit (ingest → content_items → embeddings → ranking → feed) | `docs/engineering/ARCHITECTURE.md` |
+| Run the app + a local Supabase stack with real sample data | `docs/engineering/LOCAL_DEV.md` — `scripts/dev/local-db.sh reset && scripts/dev/local-db.sh seed && npm run rank:local` |
+| What to run before committing, by area changed | `docs/engineering/VERIFY.md` — `npm test`, `npx tsc --noEmit`, `npm run lint`, `next build`; `npm run eval:recs` for ranking; `npm run e2e` for UI |
+| Add a new data source | `docs/engineering/ADDING_A_SOURCE.md` and `src/lib/ingest/README.md` |
+| UI components, tokens, contrast rules | `docs/design-system.md`, `src/components/ui/`, gallery at `/dev/design` (dev only) |
+| Content/wording decisions (labels, titles, topics, which state/federal bills count) | `docs/sprint-2026-12/gov-expert-brief.md` (tie-breaker on wording) |
+
+Migrations are verified on the local stack first (`scripts/dev/local-db.sh verify FILE`), never on live. Never apply one to live without the user's explicit approval.
+
+
 "Make NYC legislation accessible and engaging for everyday New Yorkers"
 
 ### Target Users
@@ -163,7 +178,7 @@ legislative-tracker/
 │   │   ├── page.tsx              # Homepage
 │   │   └── globals.css
 │   ├── components/
-│   │   ├── ui/                   # shadcn/ui components
+│   │   ├── ui/                   # Design-system primitives + tokens.ts (docs/design-system.md)
 │   │   ├── layout/               # Header, Footer, Nav, SearchBar
 │   │   ├── home/                 # Homepage sections
 │   │   │   ├── TrackedOverview.tsx
@@ -217,7 +232,10 @@ legislative-tracker/
 │   │   │   ├── land-use-locations.ts  # LU item → ZAP project / tax lots / address → NTAs
 │   │   │   └── adapters/
 │   │   │       ├── nyc-legistar.ts
-│   │   │       └── nyc-local-proposals.ts  # DOT/ULURP local_proposals → NTA-tagged items (build plan §4.8)
+│   │   │       ├── nyc-local-proposals.ts  # DOT/ULURP local_proposals → NTA-tagged items (build plan §4.8)
+│   │   │       ├── ny-legislature.ts       # NY Senate + Assembly (disabled until NYSENATE_API_KEY)
+│   │   │       └── us-congress.ts          # Congress.gov, NYC-relevant bills (disabled until CONGRESS_API_KEY)
+│   │   │   └── representatives/  # State + federal rosters → migrations 028/029 (scripts/seed-representatives.ts)
 │   │   ├── embeddings/           # Voyage embeddings (recommendations-planv1.2.md §5)
 │   │   │   ├── voyage.ts         # Client, active model constant
 │   │   │   ├── embed-content.ts  # Item + topic embed jobs (cron, backfill)
@@ -226,6 +244,7 @@ legislative-tracker/
 │   │   │   └── interests.ts      # Free-text phrase cache + place-aware matching
 │   │   ├── ranking/              # Shared widget ranking (recommendations-planv1.2.md §6)
 │   │   │   ├── score.ts          # Importance, recency, widget formulas, sponsor cap (pure)
+│   │   │   ├── retrieval.ts      # v3 retrieval params: hybrid lexical, adaptive floor, topic contrast, dedup
 │   │   │   ├── politicians.ts    # Onboarding S3 activity ranking
 │   │   │   ├── precompute.ts     # Precompute job → item_importance + widget_cache
 │   │   │   └── config.ts         # Active ranking_config
@@ -238,6 +257,8 @@ legislative-tracker/
 │   │   ├── geo/geoclient.ts      # NYC Geoclient v2 (address → districts)
 │   │   ├── analytics/            # Spec §11 event allowlist + client track()
 │   │   ├── flags.ts              # NEXT_PUBLIC_FLAG_* launch switches
+│   │   ├── display/              # titles.ts (readable titles), party.ts (party label)
+│   │   ├── feed/                 # getFeed, display.ts (level-aware card labels)
 │   │   ├── ai/
 │   │   │   └── summarize.ts      # Claude API integration
 │   │   ├── moderation/
@@ -251,6 +272,13 @@ legislative-tracker/
 │   │   └── useSearch.ts
 │   └── types/
 │       └── database.ts           # Supabase generated types
+├── docs/
+│   ├── engineering/              # Architecture, local dev, verification, adding a source, recs eval
+│   └── sprint-2026-12/           # Sprint plan, Government Expert brief + review
+├── e2e/smoke.mjs                 # npm run e2e: local Playwright + axe smoke test
+├── scripts/dev/                  # local-db.sh (local Supabase harness), with-local-env.sh
+├── scripts/eval/recs/            # npm run eval:recs (offline recommendation eval)
+├── supabase/seed/                # Real-data sample for the local stack (no user data)
 ├── public/
 ├── .env.local
 ├── middleware.ts                 # Next.js middleware
@@ -407,6 +435,10 @@ LEGISTAR_API_TOKEN=
 ANTHROPIC_API_KEY=
 OPENAI_API_KEY=
 VOYAGE_API_KEY=          # Embeddings (recommendations-planv1.2.md §5)
+
+# State + federal sources (ship disabled until set; sprint 2026-12 A2/A3)
+NYSENATE_API_KEY=        # NY Senate Open Legislation API v3 (both chambers)
+CONGRESS_API_KEY=        # Congress.gov API v3
 
 # Geocoding
 NYC_GEOCLIENT_KEY=       # NYC Geoclient v2 (onboarding-build-planv1.1.md §4.1)
@@ -621,6 +653,8 @@ export async function createCustomTag(name: string) {
 
 ## Design System
 
+> **Superseded (sprint 2026-12, M1):** the app now uses the light civic theme everywhere it has been restyled. Source of truth: `src/components/ui/tokens.ts` and `docs/design-system.md`. The dark palette below applies only to pages not yet restyled (admin, feedback, neighborhood/proposals).
+
 ### Colors (Dark Theme)
 
 ```css
@@ -725,4 +759,4 @@ The relevant file is src/app/actions/comments.ts
 
 ---
 
-*Last updated: November 2026*
+*Last updated: December 2026*

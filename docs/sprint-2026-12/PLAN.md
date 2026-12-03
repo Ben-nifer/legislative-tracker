@@ -84,3 +84,16 @@ Today onboarding + home use the civic theme (light, teal, Inter/Space Grotesk); 
 | M4 | Recommendation changes are **gated by the offline eval**; anything that doesn't clear §1-C2's bar is documented and not shipped. | "Optimized" must be measured, not asserted. |
 | M5 | ~~Nothing is written to the live DB this session (reads only).~~ **Updated 2026-12-01: the product owner approved executing SQL and applying migrations 028–031.** The Master applies them after merge and after QA verifies them in order on a fresh local stack; agents keep the live DB read-only. Each migration is applied separately, with post-apply checks. | Explicit approval; staged so nothing half-built reaches production. |
 | M6 | **028–029 wait until this branch's code is deployed to production; 030–031 can go first.** Production (`main`) looks up council members by district number alone (`profile.ts`, `council-members` list, `scrape-districts.ts`); 028 adds state/federal legislators whose district numbers overlap, so applying it before the Data agent's council-scope fix ships would list ~240 extra people as council members, break the address → council member lookup, and let the district scraper write council data onto state senators. 030 (v3 = v2 weights + a `retrieval` block, additive functions/column) and 031 (topic merges) aren't read in a harmful way by production code. | Found during merge (2026-12-01). |
+
+## 5. Outcome (2026-12-03)
+
+| Bar | Result |
+|---|---|
+| A1–A4 data | ✅ 240 state/federal members; every NYC district → 1 member (SD 12 vacant, as recorded); S3 shows 7 reps in order (E2E); adapters fixture-tested, disabled until keys exist |
+| B1–B4 UX | ✅ 50/50 token pairs ≥ 4.5:1; 17 pages × 2 widths with 0 serious/critical axe issues incl. signed-in; no horizontal scroll at 375 px; 44 px mobile tap targets; readable titles |
+| C1–C3 recs | ✅ nDCG@10 +83%, junk −70%, worst query −0.076, 0 unjudged; docs + local harness + eval runnable from the docs |
+| Cross-cutting | ✅ 359 unit tests, tsc, build, lint (no new problems), migrations 001–031 fresh + 028–031 re-runnable, `npm run e2e` |
+| Gov-expert review | ✅ all 13 items addressed (4.5 re-tag needs the Anthropic key: open) |
+| Live DB | ✅ 030 + 031 applied 2026-12-03 with post-apply checks; pre-031 backup in `backup_2026_12`. ⏸ 028–029 after deploy (M6) |
+
+The Data, Senior Engineer and QA agents were stopped mid-sprint; the Master finished their remaining review fixes and the QA pass directly (product owner's choice).
