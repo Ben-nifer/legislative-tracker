@@ -427,7 +427,7 @@ Plan, owners and success bars: `docs/sprint-2026-12/PLAN.md` (objectives A and B
 - **Mobile tap targets:** 44 px below 768 px; the design system's small controls are 36 px from 768 px up by design.
 
 **Left open:**
-1. **Apply 028 and 029 to live after this branch deploys.** Then set the API keys in Vercel, run `update sources set enabled = true where slug in ('ny-legislature','us-congress')`, and backfill with `npx tsx --env-file=.env.local scripts/backfill-legislature.ts ny` (then `us`).
+1. **Apply 028 and 029 to live after this branch is in production — not before, and not for a preview.** Preview and production share one Supabase database. On 2026-12-05 both were applied for the preview and rolled back ~25 min later because production (`main`) listed the 240 members as council members. No production requests hit it, and nothing referenced the rows. The rollback left these in place, all harmless to `main`: the `legislators.term_end` column, the widened `places_place_type_check`, 029's `coverage_levels()` (50-item threshold) and the two disabled `sources` rows. Both migrations re-run cleanly over them. Then set the API keys in Vercel, run `update sources set enabled = true where slug in ('ny-legislature','us-congress')`, and backfill with `npx tsx --env-file=.env.local scripts/backfill-legislature.ts ny` (then `us`).
 2. Re-run the representatives seed on 2027-01-02 (NY) and 2027-01-04 (Congress).
 3. Check the NYC district lists against Geoclient (not reachable from the build container).
 4. Pages not yet restyled: admin, feedback, neighborhood/proposals, the flag-off home page, `LegislationFollowRow`.

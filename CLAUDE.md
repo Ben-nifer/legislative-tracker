@@ -11,7 +11,7 @@
 
 > **Active work:** We're implementing **`recommendations-planv1.2.md`** phase by phase (content layer → embeddings → shared ranking → feed widgets → tuning). It builds on **`onboarding-spec.md`**; the screens and home-widget build is planned in **`onboarding-build-planv1.1.md`**. Read them before working on onboarding, the home feed, `src/lib/ingest/`, or anything touching `content_items`. Decisions marked [DECIDED] there are final; ask before deciding anything the plan doesn't cover.
 >
-> **Sprint 2026-12** (state/federal data, app-wide design system, retrieval v3) is planned in `docs/sprint-2026-12/PLAN.md`; 030–031 are live, **028–029 wait until this branch is deployed** (PLAN M6).
+> **Sprint 2026-12** (state/federal data, app-wide design system, retrieval v3) is planned in `docs/sprint-2026-12/PLAN.md`; 030–031 are live, **028–029 wait until this branch is deployed to production** (PLAN M6; preview and production share one Supabase database, so a preview deploy doesn't count).
 >
 > **Progress lives in the plans' Done logs** (recommendations plan §14, build plan §13). Read it first to see which phases are finished and what was decided during each build. When you finish a phase, add a short entry there before committing: what shipped, decisions made that the plan didn't cover, and anything left open. Never apply a migration to Supabase without the user's explicit approval.
 
