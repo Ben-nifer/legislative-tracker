@@ -182,10 +182,11 @@ export default async function CouncilMemberPage({
       .order('legislation(intro_date)', { ascending: false })
       .limit(60),
 
-    // All active member IDs (for popularity rank)
+    // All active council member IDs (for popularity rank)
     supabase
       .from('legislators')
-      .select('id')
+      .select('id, legislatures!inner(slug)')
+      .eq('legislatures.slug', 'nyc-council')
       .eq('is_active', true),
   ])
 

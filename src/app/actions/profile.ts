@@ -195,7 +195,8 @@ export async function lookupAddressDistrict(address: string): Promise<{
     const supabase = await createServerSupabaseClient()
     const { data: legislator } = await supabase
       .from('legislators')
-      .select('id, full_name, slug, district, borough, photo_url')
+      .select('id, full_name, slug, district, borough, photo_url, legislatures!inner(slug)')
+      .eq('legislatures.slug', 'nyc-council') // state/federal members reuse district numbers
       .eq('district', district)
       .eq('is_active', true)
       .maybeSingle()
