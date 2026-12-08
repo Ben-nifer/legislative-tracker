@@ -41,12 +41,15 @@ export class ApiClient {
   private readonly opts: Required<Omit<ApiClientOptions, 'deadline'>> & { deadline?: number }
 
   constructor(opts: ApiClientOptions) {
+    // Adapters forward optional settings as-is, so drop explicit `undefined`s
+    // rather than let them overwrite the defaults.
+    const given = Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)) as ApiClientOptions
     this.opts = {
       maxAttempts: 3,
       fetchImpl: (...args) => fetch(...args),
       sleep: defaultSleep,
       now: () => Date.now(),
-      ...opts,
+      ...given,
     }
   }
 
