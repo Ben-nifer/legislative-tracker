@@ -74,7 +74,8 @@ export async function scrapeAndSyncDistrictData(): Promise<{
   // Pre-fetch all legislators so we can match by name, not just slug
   const { data: allLegislators } = await supabase
     .from('legislators')
-    .select('id, full_name, slug')
+    .select('id, full_name, slug, legislatures!inner(slug)')
+    .eq('legislatures.slug', 'nyc-council') // council members only (migration 028 adds state/federal)
     .eq('is_active', true)
 
   const legislators = allLegislators ?? []

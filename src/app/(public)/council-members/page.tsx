@@ -98,7 +98,8 @@ export default async function CouncilMembersPage({
 
   const { data: members } = await supabase
     .from('legislators')
-    .select('id, full_name, slug, district, borough, party, email, title, photo_url')
+    .select('id, full_name, slug, district, borough, party, email, title, photo_url, legislatures!inner(slug)')
+    .eq('legislatures.slug', 'nyc-council') // not the state/federal members from migration 028
     .eq('is_active', true)
     .order('district', { ascending: true })
 
