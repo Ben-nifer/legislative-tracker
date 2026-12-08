@@ -30,6 +30,7 @@ export interface ApiClientOptions {
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+const NETWORK_ATTEMPTS = 6
 
 export function redact(text: string): string {
   return text.replace(/([?&](?:key|api_key)=)[^&\s"']+/gi, '$1REDACTED')
@@ -70,8 +71,10 @@ export class ApiClient {
       try {
         res = await this.opts.fetchImpl(url, { headers: { Accept: 'application/json' } })
       } catch (err) {
-        if (attempt >= this.opts.maxAttempts) throw new Error(redact(`[${this.opts.name}] ${url}: ${err instanceof Error ? err.message : err}`))
-        await this.opts.sleep(1000 * 2 ** attempt + Math.random() * 250)
+        // Network errors (dropped Wi-Fi, reset connection) get more attempts and
+        // longer waits than HTTP errors: ~45 s in all, so a blip can't end a long backfill.
+        if (attempt >= Math.max(this.opts.maxAttempts, NETWORK_ATTEMPTS)) throw new Error(redact(`[${this.opts.name}] ${url}: ${err instanceof Error ? err.message : err}`))
+        await this.opts.sleep(Math.min(1000 * 2 ** attempt, 15_000) + Math.random() * 250)
         continue
       }
       if (res.ok) return (await res.json()) as T
