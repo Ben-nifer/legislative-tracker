@@ -94,6 +94,6 @@ Today onboarding + home use the civic theme (light, teal, Inter/Space Grotesk); 
 | C1–C3 recs | ✅ nDCG@10 +83%, junk −70%, worst query −0.076, 0 unjudged; docs + local harness + eval runnable from the docs |
 | Cross-cutting | ✅ 359 unit tests, tsc, build, lint (no new problems), migrations 001–031 fresh + 028–031 re-runnable, `npm run e2e` |
 | Gov-expert review | ✅ all 13 items addressed (4.5 re-tag needs the Anthropic key: open) |
-| Live DB | ✅ 030 + 031 applied 2026-12-03 with post-apply checks; pre-031 backup in `backup_2026_12`. ⏸ 028–029 after deploy (M6). Applied for a preview on 2026-12-05 and rolled back the same hour: preview and prod share one DB, so M6 means *production* deploy |
+| Live DB | ✅ 030 + 031 applied 2026-12-03 with post-apply checks; pre-031 backup in `backup_2026_12`. ✅ 028–029 applied 2026-12-08, after a council-scope fix reached production (M6); md5-checked. Sources stay disabled until the API keys are set |
 
 The Data, Senior Engineer and QA agents were stopped mid-sprint; the Master finished their remaining review fixes and the QA pass directly (product owner's choice).
