@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { MAX_PHRASE_LENGTH, normalizePhrase } from './normalize'
+import { getCoverage, isPlaceCovered, placeCoverageLevel } from '../onboarding/data/coverage'
 import {
   type Place,
   type PlaceType,
@@ -191,7 +192,12 @@ export async function resolveInterest(
     if (claimed) options.schedule(() => runHaikuParse(supabase, normalizedPhrase, displayPhrase))
   }
 
-  const place = parse.place_type ? (gazetteer.byKey.get(`${parse.place_type}:${parse.place_id}`) ?? null) : null
+  const storedPlace = parse.place_type ? (gazetteer.byKey.get(`${parse.place_type}:${parse.place_id}`) ?? null) : null
+  // Federal / New York State places light up with their level, not the stored flag
+  const place =
+    storedPlace && placeCoverageLevel(storedPlace.type, storedPlace.id)
+      ? { ...storedPlace, covered: isPlaceCovered(storedPlace, await getCoverage(supabase)) }
+      : storedPlace
 
   // 6. The shared interest widget: the precomputed one if it exists (refreshed
   // every 15 minutes while anyone uses it), otherwise ranked once here and cached (§6.1)

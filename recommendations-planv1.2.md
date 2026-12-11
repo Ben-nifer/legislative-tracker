@@ -709,7 +709,9 @@ Plan, owners and success bars: `docs/sprint-2026-12/PLAN.md` (objective C). Eval
 
 **Left open:**
 1. **032 applied to live 2026-12-11** with your approval: 9,247 vectors converted, `content_embeddings` 142 MB → 50 MB, database 301 MB → 209 MB; the 8 function bodies match the local ones (md5). Still to do: `git pull`, then `npm run backfill:embeddings && npm run rank:widgets` on the Mac for the state + federal items.
-2. `places.covered` for Federal / New York State is still `false`, so interests that name those places show "Coming soon" (asked 2026-12-10; no decision yet).
+2. ~~`places.covered` for Federal / New York State~~ fixed 2026-12-11 (your call: both):
+   - **Code:** `isPlaceCovered()` in `src/lib/onboarding/data/coverage.ts`. The Federal place and congressional districts follow `coverage_levels().federal`; New York State and its Senate/Assembly districts follow `.state`; the stored flag is ignored for them. Used by the S4 interest match (`interests.ts`) and the feed's interest sections (`getFeed.ts`). Other states have no source and stay "Coming soon".
+   - **Data:** live `places.covered` set to true for those 108 rows, so the preview deployed before this code was fixed at once. `main` doesn't read the column.
 
 ---
 

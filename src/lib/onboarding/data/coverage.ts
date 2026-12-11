@@ -27,3 +27,18 @@ export async function getCoverage(supabase: SupabaseClient): Promise<Coverage> {
   cached = { at: Date.now(), coverage: coverageFromRows(data ?? []) }
   return cached.coverage
 }
+
+// Places whose coverage is a whole level's: the federal place and congressional
+// districts follow `federal`; New York State and its Senate/Assembly districts follow
+// `state`. Their stored places.covered flag was seeded false before those sources
+// existed, so it is ignored for them. Other states have no source and stay uncovered.
+export function placeCoverageLevel(type: string, id: string): 'state' | 'federal' | null {
+  if (type === 'federal' || type === 'congressional') return 'federal'
+  if ((type === 'state' && id === 'NY') || type === 'state_senate' || type === 'assembly') return 'state'
+  return null
+}
+
+export function isPlaceCovered(place: { type: string; id: string; covered: boolean }, coverage: Coverage): boolean {
+  const level = placeCoverageLevel(place.type, place.id)
+  return level ? coverage[level] : place.covered
+}

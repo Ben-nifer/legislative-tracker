@@ -4,7 +4,7 @@ import { resolveInterest, type ScheduleTask } from '../embeddings/interests'
 import { type StageMeta, contextLabel, itemHref, stageMetaFrom, statusLabel, typeLabel } from './display'
 import { readableTitle } from '../display/titles'
 import { impressionRows, insertImpressions, type ImpressionLog } from './impressions'
-import { getCoverage, type Coverage } from '../onboarding/data/coverage'
+import { getCoverage, isPlaceCovered, placeCoverageLevel, type Coverage } from '../onboarding/data/coverage'
 import type { FeedContext, FeedItem, FeedResponse, FeedWidget, WidgetKind } from './types'
 
 // getFeed (recommendations-planv1.2.md §7.1): the user's widgets in layout order
@@ -139,18 +139,23 @@ async function planWidgets(service: SupabaseClient, ctx: FeedContext): Promise<P
     const l = Array.isArray(r.legislatures) ? r.legislatures[0] : r.legislatures
     return (l as { level?: string } | null)?.level ?? null
   }
-  const needsCoverage = [...legislators.values()].some((r) => levelOf(r) === 'state' || levelOf(r) === 'federal')
-  const coverage = needsCoverage ? await getCoverage(service) : null
-
   // Place names (and coverage) for typed interests that name a place
   const placeKeys = [...parses.values()].filter((p) => p.place_type && p.place_id)
+  const needsCoverage =
+    [...legislators.values()].some((r) => levelOf(r) === 'state' || levelOf(r) === 'federal') ||
+    placeKeys.some((p) => placeCoverageLevel(p.place_type!, p.place_id!))
+  const coverage = needsCoverage ? await getCoverage(service) : null
+
   const placeInfo = new Map<string, { name: string; covered: boolean }>()
   if (placeKeys.length) {
     const { data } = await service
       .from('places')
       .select('place_type, place_id, name, covered')
       .in('place_id', placeKeys.map((p) => p.place_id!))
-    for (const p of data ?? []) placeInfo.set(`${p.place_type}:${p.place_id}`, { name: p.name, covered: p.covered })
+    for (const p of data ?? []) {
+      const place = { type: p.place_type, id: p.place_id, covered: p.covered }
+      placeInfo.set(`${p.place_type}:${p.place_id}`, { name: p.name, covered: coverage ? isPlaceCovered(place, coverage) : p.covered })
+    }
   }
 
   const planned: Planned[] = []
