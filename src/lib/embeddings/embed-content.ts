@@ -81,6 +81,34 @@ export function topicEmbeddingText(topic: { name: string; slug: string }): strin
   return description ? `${topic.name}: ${description}` : topic.name
 }
 
+// Rows per upsert. Each write also updates the HNSW index, and the API role has an
+// 8 s statement timeout: a full 128-row batch timed out on the free-plan database.
+export const EMBED_WRITE_CHUNK = 32
+const WRITE_ATTEMPTS = 3
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+// Upserts embedding rows in small chunks; a chunk that hits the statement timeout
+// (a busy or cold database) is retried after a pause. Other errors throw at once.
+export async function writeEmbeddings<T extends { content_item_id: string }>(
+  supabase: SupabaseClient,
+  rows: T[],
+  options: { sleep?: (ms: number) => Promise<void> } = {}
+): Promise<void> {
+  const sleep = options.sleep ?? defaultSleep
+  for (let start = 0; start < rows.length; start += EMBED_WRITE_CHUNK) {
+    const chunk = rows.slice(start, start + EMBED_WRITE_CHUNK)
+    for (let attempt = 1; ; attempt++) {
+      const { error } = await supabase.from('content_embeddings').upsert(chunk, { onConflict: 'content_item_id,model' })
+      if (!error) break
+      if (attempt >= WRITE_ATTEMPTS || !/statement timeout/i.test(error.message)) {
+        throw new Error(`Embedding upsert failed: ${error.message}`)
+      }
+      await sleep(2000 * attempt)
+    }
+  }
+}
+
 // Embeds pending items in batches until none are left or the budget runs out.
 // On a Voyage or DB error it stops; unembedded rows are picked up next run.
 export async function embedPendingContent(
@@ -113,17 +141,16 @@ export async function embedPendingContent(
       const { embeddings, tokens } = await embed(pending.map(itemEmbeddingText), 'document')
       result.tokens += tokens
 
-      const { error: writeError } = await supabase.from('content_embeddings').upsert(
+      await writeEmbeddings(
+        supabase,
         pending.map((item, i) => ({
           content_item_id: item.id,
           model: EMBEDDING_MODEL,
           embedding: toPgVector(embeddings[i]),
           content_hash: item.content_hash,
           embedded_at: new Date().toISOString(),
-        })),
-        { onConflict: 'content_item_id,model' }
+        }))
       )
-      if (writeError) throw new Error(`Embedding upsert failed: ${writeError.message}`)
 
       result.itemsEmbedded += pending.length
       options.onBatch?.(result.itemsEmbedded)

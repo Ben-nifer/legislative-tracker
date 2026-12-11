@@ -126,21 +126,21 @@ Indexes: `(source_id, external_id)` unique; `(jurisdiction_level, last_activity_
 |---|---|---|
 | `content_item_id` | uuid FK | |
 | `model` | text | e.g. `voyage-3.5`. **PK is (`content_item_id`, `model`)**, so switching models later means a re-embed, not a schema change |
-| `embedding` | `vector(1024)` | Dimension must match the model. Confirm at build time |
+| `embedding` | `halfvec(1024)` | Dimension must match the model. Half precision since migration 032 (free-plan size; §14) |
 | `content_hash` | text | Hash of the text that was embedded |
 | `embedded_at` | timestamptz | |
 
-Index: HNSW, `vector_cosine_ops`, on the active model's rows.
+Index: HNSW, `halfvec_cosine_ops`, on the active model's rows.
 
 **`topic_embeddings`**: one vector per existing flat topic (about 20 rows), built from `name` plus a one-line description. Used only to suggest related topics for a typed phrase (§5.3). It's re-embedded when a topic is added or renamed.
 | Column | Notes |
 |---|---|
-| `topic_id` + `model` (PK), `embedding vector(1024)`, `embedded_at` | No index needed at this size |
+| `topic_id` + `model` (PK), `embedding halfvec(1024)`, `embedded_at` | No index needed at this size |
 
 **`interest_phrases`**: a cache, so each distinct phrase is embedded only once across all users.
 | Column | Notes |
 |---|---|
-| `normalized_phrase` (PK), `model`, `embedding vector(1024)`, `hit_count`, `created_at` | Normalization: lowercase, trim, collapse whitespace, strip punctuation |
+| `normalized_phrase` (PK), `model`, `embedding halfvec(1024)`, `hit_count`, `created_at` | Normalization: lowercase, trim, collapse whitespace, strip punctuation |
 
 ### 3.3 User context
 
@@ -690,6 +690,26 @@ Plan, owners and success bars: `docs/sprint-2026-12/PLAN.md` (objective C). Eval
 2. Until this branch deploys, don't press "Seed topics" in the old admin page: its list would re-create the merged-away slugs.
 3. Drop `backup_2026_12` once 031 is confirmed in production.
 4. A second judge and a held-out query set.
+
+### Sprint 2026-12 — Half-precision embeddings (migration 032) (2026-12-11)
+
+**Why:** the first `npm run backfill:embeddings` for the ~15,400 state + federal items failed on its first write (`canceling statement due to statement timeout`). Sizing it showed a bigger problem: at full precision each embedded item costs ~15 KB (≈6 KB stored vector + one 8 KB HNSW page), so embedding them all would take the database from ~300 MB to ~540 MB, past the free plan's 500 MB limit (read-only mode, shared with production).
+
+**Shipped:**
+- **Migration 032** (`032_halfvec_embeddings.sql`): `content_embeddings`, `topic_embeddings` and `interest_phrases` store `halfvec(1024)`; the HNSW index is rebuilt with `halfvec_cosine_ops`; the 8 functions that held or cast a `vector` (`interest_candidates`, `match_interest_items`, `match_phrase_items`, `topic_candidates`, `topic_contrast_candidates`, `store_interest_phrase`, `store_interest_phrase_parsed`, `complete_interest_parse`) are re-created with `halfvec`. Bodies are otherwise unchanged. Existing vectors convert in place; no re-embed.
+- **Size (local sample, 3,641 items):** 48 MB → 20 MB (≈13.5 KB → ≈5.6 KB per item). Projected live with all ~24,800 items embedded: ≈140 MB for the table, database ≈300 MB.
+- **Quality:** `npm run eval:recs` before/after on the local stack. Real query vectors (27): v3 nDCG@10 0.838 → 0.838, P@5 unchanged. Proxy vectors move by noise (0.725 → 0.732). All queries: 0.794 → 0.797.
+- **Write timeout fix** (`writeEmbeddings` in `embed-content.ts`): upserts in chunks of 32 rows instead of the 128-row embed batch, and retries a chunk that hits the statement timeout (3 attempts, 2 s/4 s pauses). Other errors still stop the run.
+
+**Decisions made during the build:**
+- **halfvec over fewer dimensions or a paid plan** (your call, 2026-12-11): no re-embed, no measurable quality change, stays on the free plan. `voyage-3.5` at 512 dimensions would also fit but needs a full re-embed.
+- **All three embedding columns converted**, not just `content_embeddings`, so every `<=>` compares halfvec with halfvec and no function needs mixed-type casts.
+
+**Rollback:** the same `alter … type extensions.vector(1024) using embedding::extensions.vector(1024)` on the three columns, rebuild the index with `vector_cosine_ops`, and re-create the functions from 022–030. Only worth doing while the database still has room.
+
+**Left open:**
+1. Apply 032 to live (needs your approval), then re-run `npm run backfill:embeddings && npm run rank:widgets` on the Mac.
+2. `places.covered` for Federal / New York State is still `false`, so interests that name those places show "Coming soon" (asked 2026-12-10; no decision yet).
 
 ---
 
