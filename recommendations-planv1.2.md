@@ -691,7 +691,7 @@ Plan, owners and success bars: `docs/sprint-2026-12/PLAN.md` (objective C). Eval
 3. Drop `backup_2026_12` once 031 is confirmed in production.
 4. A second judge and a held-out query set.
 
-### Sprint 2026-12 — Half-precision embeddings (migration 032) (2026-12-11)
+### Sprint 2026-12 — Half-precision embeddings (migration 032) ✅ (2026-12-11)
 
 **Why:** the first `npm run backfill:embeddings` for the ~15,400 state + federal items failed on its first write (`canceling statement due to statement timeout`). Sizing it showed a bigger problem: at full precision each embedded item costs ~15 KB (≈6 KB stored vector + one 8 KB HNSW page), so embedding them all would take the database from ~300 MB to ~540 MB, past the free plan's 500 MB limit (read-only mode, shared with production).
 
@@ -708,7 +708,7 @@ Plan, owners and success bars: `docs/sprint-2026-12/PLAN.md` (objective C). Eval
 **Rollback:** the same `alter … type extensions.vector(1024) using embedding::extensions.vector(1024)` on the three columns, rebuild the index with `vector_cosine_ops`, and re-create the functions from 022–030. Only worth doing while the database still has room.
 
 **Left open:**
-1. Apply 032 to live (needs your approval), then re-run `npm run backfill:embeddings && npm run rank:widgets` on the Mac.
+1. **032 applied to live 2026-12-11** with your approval: 9,247 vectors converted, `content_embeddings` 142 MB → 50 MB, database 301 MB → 209 MB; the 8 function bodies match the local ones (md5). Still to do: `git pull`, then `npm run backfill:embeddings && npm run rank:widgets` on the Mac for the state + federal items.
 2. `places.covered` for Federal / New York State is still `false`, so interests that name those places show "Coming soon" (asked 2026-12-10; no decision yet).
 
 ---
